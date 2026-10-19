@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Screen } from '@/components/ui/screen';
 import { requestFirebaseOtp } from '@/lib/firebase-phone-auth';
+import { LegalConsent } from '@/components/legal-consent';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 const schema = z.object({ phone: z.string().regex(/^\d{10}$/, 'Enter a valid 10-digit mobile number') });
@@ -17,7 +18,7 @@ export default function LoginScreen() {
   const { control, handleSubmit, setError } = useForm<Form>({ resolver: zodResolver(schema), defaultValues: { phone: '' } });
   const send = useMutation({ mutationFn: (phone: string) => requestFirebaseOtp(`+91${phone}`), onSuccess: (_, phone) => router.push({ pathname: '/verify-otp', params: { phone, returnTo: params.returnTo } }), onError: (error: Error) => setError('phone', { message: error.message }) });
   return <Screen><View style={styles.card}><Text accessibilityRole="header" style={styles.title}>Sign In</Text><Text style={styles.subtitle}>Welcome back! Sign in to access Purple Squad home services and manage your orders.</Text><Controller control={control} name="phone" render={({ field, fieldState }) => <Field label="Phone Number" value={field.value} onChangeText={(value) => field.onChange(value.replace(/\D/g, '').slice(0, 10))} keyboardType="phone-pad" editable={!send.isSuccess} error={fieldState.error?.message} placeholder="+91  Contact Number" />} />
-    <Button loading={send.isPending} onPress={handleSubmit((values) => send.mutate(values.phone))}>Sign In</Button><Text onPress={() => router.push('/register')} style={styles.register}>Don’t have an account? <Text style={styles.registerAction}>Register</Text></Text>
+    <Button loading={send.isPending} onPress={handleSubmit((values) => send.mutate(values.phone))}>Sign In</Button><LegalConsent /><Text onPress={() => router.push('/register')} style={styles.register}>Don’t have an account? <Text style={styles.registerAction}>Register</Text></Text>
     <View style={styles.notice}><Text style={styles.noticeTitle}>Secure sign in</Text><Text style={styles.noticeText}>We’ll send a one-time code by SMS to verify your number.</Text></View></View>
   </Screen>;
 }

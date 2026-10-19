@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
+import { OfflineBanner } from '@/components/offline-banner';
 import { AppProvider } from '@/providers/app-provider';
 import { useLanguage } from '@/i18n';
 import { useAuth } from '@/stores/auth';
@@ -25,7 +26,7 @@ export default function RootLayout() {
     <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} /><Stack.Screen name="service/[slug]" options={{ title: 'Service details' }} /><Stack.Screen name="book/address" options={{ title: 'Choose address' }} />
     <Stack.Screen name="book/slot" options={{ title: 'Choose a time' }} /><Stack.Screen name="book/review" options={{ title: 'Review booking' }} /><Stack.Screen name="book/pay/[bookingId]" options={{ title: 'Secure payment' }} />
     <Stack.Screen name="booking/[id]" options={{ title: 'Booking details' }} /><Stack.Screen name="booking-success/[bookingId]" options={{ headerShown: false, animation: 'fade', gestureEnabled: false }} /><Stack.Screen name="support" options={{ title: 'Help & support' }} />
-    <Stack.Screen name="booking/reschedule/[id]" options={{ title: 'Reschedule' }} /><Stack.Screen name="profile/edit" options={{ title: 'Edit profile' }} /><Stack.Screen name="help/faqs" options={{ title: 'FAQs' }} /><Stack.Screen name="all-categories" options={{ title: 'All services' }} />
+    <Stack.Screen name="booking/reschedule/[id]" options={{ title: 'Reschedule' }} /><Stack.Screen name="profile/edit" options={{ title: 'Edit profile' }} /><Stack.Screen name="help/faqs" options={{ title: 'FAQs' }} /><Stack.Screen name="all-categories" options={{ title: 'All services' }} /><Stack.Screen name="legal/[doc]" options={{ title: '' }} /><Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
     <Stack.Screen name="cart" options={{ title: 'Your cart' }} /><Stack.Screen name="addresses" options={{ title: 'Saved addresses' }} /><Stack.Screen name="location-search" options={{ headerShown: false }} /><Stack.Screen name="service-availability" options={{ headerShown: false }} />
-  </Stack></AppProvider>;
+  </Stack><OfflineBanner /></AppProvider>;
 }

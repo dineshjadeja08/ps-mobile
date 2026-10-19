@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { LoadingState, MessageState } from '@/components/ui/states';
 import { api, money } from '@/lib/api';
+import { maybeAskForStoreRating } from '@/lib/store-rating';
 import { bookingStatusLabel, formatDate, formatSlot, paymentStatusLabel } from '@/lib/format';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import type { Booking } from '@/types/api';
@@ -16,7 +17,7 @@ export default function BookingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>(); const client = useQueryClient(); const [rating, setRating] = useState(5); const [comment, setComment] = useState('');
   const query = useQuery({ queryKey: ['booking', id], queryFn: () => api.bookings.get(id!), enabled: Boolean(id) });
   const cancel = useMutation({ mutationFn: () => api.bookings.cancel(id!), onSuccess: (value) => { client.setQueryData(['booking', id], value); void client.invalidateQueries({ queryKey: ['bookings'] }); } });
-  const review = useMutation({ mutationFn: () => api.reviews.create(id!, rating, comment.trim()), onSuccess: () => setComment('') });
+  const review = useMutation({ mutationFn: () => api.reviews.create(id!, rating, comment.trim()), onSuccess: () => { setComment(''); void maybeAskForStoreRating(rating); } });
   if (query.isLoading) return <Screen><LoadingState label="Loading booking…" /></Screen>;
   if (query.isError || !query.data) return <Screen><MessageState title="Couldn’t load booking" message={query.error?.message ?? 'Booking not found.'} actionLabel="Retry" onAction={() => void query.refetch()} /></Screen>;
   const booking = query.data; const cancellable = ['PENDING_PAYMENT','CONFIRMED','TECHNICIAN_ASSIGNED'].includes(booking.booking_status); const reschedulable = ['CONFIRMED','TECHNICIAN_ASSIGNED'].includes(booking.booking_status); const payable = booking.booking_status === 'PENDING_PAYMENT' && booking.payment_status === 'UNPAID';

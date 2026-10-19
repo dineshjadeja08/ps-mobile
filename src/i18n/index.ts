@@ -3,6 +3,7 @@ import { create } from 'zustand';
 
 export type Language = 'en' | 'ta';
 const STORAGE_KEY = 'purple-squad-language-v1';
+export const TAMIL_ENABLED = false;
 
 const en = {
   home: 'Home', trending: 'Trending', services: 'Services', bookings: 'Bookings', orders: 'Orders', profile: 'Profile',
@@ -30,7 +31,8 @@ type LanguageState = { language: Language; ready: boolean; hydrate: () => Promis
 
 export const useLanguage = create<LanguageState>((set) => ({
   language: 'en', ready: false,
-  hydrate: async () => { const saved = await AsyncStorage.getItem(STORAGE_KEY); set({ language: saved === 'ta' ? 'ta' : 'en', ready: true }); },
+  // Tamil is switched off until every screen is translated; set TAMIL_ENABLED to bring the option back.
+  hydrate: async () => { const saved = TAMIL_ENABLED ? await AsyncStorage.getItem(STORAGE_KEY) : null; set({ language: saved === 'ta' ? 'ta' : 'en', ready: true }); },
   setLanguage: async (language) => { await AsyncStorage.setItem(STORAGE_KEY, language); set({ language }); },
 }));
 
