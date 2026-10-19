@@ -5,14 +5,25 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
-import { api, money } from '@/lib/api';
+import { api, isIdempotencyError, makeIdempotencyKey, money } from '@/lib/api';
 import { useBookingDraft } from '@/stores/booking';
-import { formatTime } from '@/lib/format';
+import { formatTime, hashText } from '@/lib/format';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 export default function ReviewScreen() {
   const draft = useBookingDraft(); const [problem, setProblem] = useState(draft.problemDescription); const [notes, setNotes] = useState(draft.customerNotes);
-  const create = useMutation({ mutationFn: () => api.bookings.create({ service_id: draft.service!.id, address_id: draft.address!.id, slot_id: draft.slot!.id, problem_description: problem.trim(), customer_notes: notes.trim(), contact_phone: draft.address!.phone, quantity: 1 }, draft.bookingKey), onSuccess: (booking) => { draft.setNotes(problem, notes); router.replace({ pathname: '/book/pay/[bookingId]', params: { bookingId: booking.id } }); } });
+  const create = useMutation({
+    mutationFn: async () => {
+      const body = { service_id: draft.service!.id, address_id: draft.address!.id, slot_id: draft.slot!.id, problem_description: problem.trim(), customer_notes: notes.trim(), contact_phone: draft.address!.phone, quantity: 1 };
+      // The same request always sends the same key (safe retries); a changed request gets a new one.
+      const key = `${draft.bookingKey}-${hashText(JSON.stringify(body))}`;
+      try { return await api.bookings.create(body, key); } catch (error) {
+        if (!isIdempotencyError(error)) throw error;
+        return api.bookings.create(body, makeIdempotencyKey('booking'));
+      }
+    },
+    onSuccess: (booking) => { draft.renewKey(); router.replace({ pathname: '/book/pay/[bookingId]', params: { bookingId: booking.id } }); },
+  });
   if (!draft.service || !draft.address || !draft.slot) return <Redirect href="/(tabs)/categories" />;
   return <Screen title="Review & Pay" subtitle="Almost there! Check your details before paying." bottom={<Button loading={create.isPending} onPress={() => create.mutate()}>Pay Securely · {money(draft.service.advance_amount)}</Button>}>
     <DetailCard icon="location" label="Selected Service Address" value={`${draft.address.address_line_1}, ${draft.address.city} — ${draft.address.postal_code}`} /><DetailCard icon="calendar" label="Selected Date & Slot" value={`${new Date(`${draft.date}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} · ${formatTime(draft.slot.start_time)}`} />

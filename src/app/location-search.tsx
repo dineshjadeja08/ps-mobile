@@ -2,19 +2,71 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { PropsWithChildren, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
+import { useAuth } from '@/stores/auth';
+import { useServiceLocation } from '@/stores/location';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import type { AddressSuggestion, NormalizedLocation } from '@/types/api';
 
 export default function LocationSearchScreen() {
-  const [input, setInput] = useState(''); const [term, setTerm] = useState(''); const [message, setMessage] = useState(''); const [locating, setLocating] = useState(false);
+  const user = useAuth((state) => state.user); const saved = useServiceLocation((state) => state.location); const setLocation = useServiceLocation((state) => state.setLocation);
+  const [input, setInput] = useState(''); const [term, setTerm] = useState(''); const [message, setMessage] = useState(''); const [locating, setLocating] = useState(false); const [choosing, setChoosing] = useState<string | null>(null);
   useEffect(() => { const timer = setTimeout(() => setTerm(input.trim()), 350); return () => clearTimeout(timer); }, [input]);
-  const suggestions = useQuery({ queryKey: ['location-autocomplete', term], queryFn: () => api.location.autocomplete(term), enabled: term.length >= 3, retry: false });
-  const choose = async (location: NormalizedLocation) => { setMessage('Checking service availability…'); if (!location.pincode) { setMessage('This result does not include a pincode. Choose another result.'); return; } const area = await api.serviceArea(location.pincode); if (!area.is_supported) { router.push({ pathname: '/service-availability', params: { pincode: location.pincode, address: location.formatted_address } }); return; } router.replace({ pathname: '/(tabs)', params: { pincode: location.pincode, address: location.formatted_address } }); };
-  const locateCurrent = async () => { setLocating(true); setMessage(''); try { const permission = await Location.requestForegroundPermissionsAsync(); if (!permission.granted) { setMessage('Location permission was not granted. Search for your locality instead.'); return; } const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }); await choose(await api.location.reverse(position.coords.latitude, position.coords.longitude)); } catch (error) { setMessage(error instanceof Error ? error.message : 'Current location is unavailable.'); } finally { setLocating(false); } };
-  return <SafeAreaView style={styles.safe}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}><View style={styles.header}><Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="arrow-back" size={23} color={colors.primary} /></Pressable><Text style={styles.title}>Search Location</Text><View style={styles.back} /></View><View style={styles.search}><TextInput autoFocus value={input} onChangeText={setInput} placeholder="Search your location" placeholderTextColor={colors.body} style={styles.input} />{input ? <Pressable onPress={() => setInput('')} hitSlop={12}><Ionicons name="close" size={25} color={colors.heading} /></Pressable> : <Ionicons name="search" size={24} color={colors.heading} />}</View><View style={styles.or}><View style={styles.line} /><Text style={styles.orText}>OR</Text><View style={styles.line} /></View><Pressable disabled={locating} onPress={() => void locateCurrent()} style={styles.current}>{locating ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="locate-outline" size={25} color={colors.primary} />}<Text style={styles.currentText}>Use Current Location</Text></Pressable>{message ? <Text style={styles.message}>{message}</Text> : null}{suggestions.isFetching ? <ActivityIndicator color={colors.primary} /> : null}{suggestions.error ? <Text style={styles.message}>{suggestions.error.message}</Text> : null}<View style={styles.results}>{suggestions.data?.suggestions.map((item: AddressSuggestion) => <Pressable key={item.id} onPress={() => void choose(item)} style={styles.result}><Ionicons name="search-outline" size={22} color={colors.heading} /><View style={styles.resultCopy}><Text style={styles.resultMain}>{item.main_text}</Text><Text style={styles.resultSecondary}>{item.secondary_text || item.description}</Text></View></Pressable>)}</View></ScrollView></SafeAreaView>;
+  const typedPincode = /^\d{6}$/.test(input.trim()) ? input.trim() : '';
+  const suggestions = useQuery({ queryKey: ['location-autocomplete', term], queryFn: () => api.location.autocomplete(term), enabled: term.length >= 3 && !/^\d+$/.test(term), retry: false, staleTime: 5 * 60_000 });
+  const addresses = useQuery({ queryKey: ['addresses'], queryFn: api.addresses.list, enabled: Boolean(user) });
+
+  const goHome = () => router.dismissTo('/(tabs)');
+  const apply = async (id: string, pincode: string, address: string, city?: string) => {
+    setChoosing(id); setMessage('');
+    try {
+      const area = await api.serviceArea(pincode);
+      if (!area.is_supported) { router.push({ pathname: '/service-availability', params: { pincode, address } }); return; }
+      await setLocation({ pincode, address: address || `${area.service_area?.name ?? 'Pincode'} ${pincode}`, city: city || area.service_area?.city });
+      goHome();
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Couldn’t check this location. Please try again.'); } finally { setChoosing(null); }
+  };
+  const choose = async (id: string, location: NormalizedLocation) => {
+    let pincode = location.pincode;
+    if (!pincode && location.latitude != null && location.longitude != null) {
+      setChoosing(id);
+      try { pincode = (await api.location.reverse(location.latitude, location.longitude)).pincode; } catch { /* handled below */ } finally { setChoosing(null); }
+    }
+    if (!pincode) { setMessage('We couldn’t find a pincode for that place. Pick a more specific result or type your 6-digit pincode.'); return; }
+    await apply(id, pincode, location.formatted_address, location.city);
+  };
+  const locateCurrent = async () => {
+    setLocating(true); setMessage('');
+    try {
+      if (!(await Location.hasServicesEnabledAsync())) { setMessage('Turn on location (GPS) in your phone settings, or search for your area.'); return; }
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (!permission.granted) { setMessage('Location permission was not granted. Search for your area or type your pincode instead.'); return; }
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      await choose('current', await api.location.reverse(position.coords.latitude, position.coords.longitude));
+    } catch { setMessage('We couldn’t get your current location. Search for your area or type your pincode.'); } finally { setLocating(false); }
+  };
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
+  const showSaved = !input && Boolean(addresses.data?.results.length);
+
+  return <SafeAreaView style={styles.safe}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+    <View style={styles.header}><Pressable accessibilityLabel="Go back" onPress={back} style={styles.back}><Ionicons name="arrow-back" size={23} color={colors.primary} /></Pressable><Text style={styles.title}>Search Location</Text><View style={styles.back} /></View>
+    <View style={styles.search}><Ionicons name="search" size={22} color={colors.muted} /><TextInput autoFocus value={input} onChangeText={setInput} placeholder="Area, street or 6-digit pincode" placeholderTextColor={colors.body} returnKeyType="search" style={styles.input} />{input ? <Pressable accessibilityLabel="Clear" onPress={() => setInput('')} hitSlop={12}><Ionicons name="close-circle" size={22} color={colors.muted} /></Pressable> : null}</View>
+    <Pressable disabled={locating} onPress={() => void locateCurrent()} style={styles.current}>{locating ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="locate" size={22} color={colors.primary} />}<View style={styles.resultCopy}><Text style={styles.currentText}>Use my current location</Text><Text style={styles.resultSecondary}>Using GPS</Text></View></Pressable>
+    {message ? <Text style={styles.message}>{message}</Text> : null}
+    {typedPincode ? <ResultRow icon="pin" title={`Use pincode ${typedPincode}`} subtitle="Check if we serve this area" busy={choosing === 'pincode'} onPress={() => void apply('pincode', typedPincode, '')} /> : null}
+    {saved && !input ? <Section title="Current location"><ResultRow icon="navigate-circle-outline" title={saved.address} subtitle={`Pincode ${saved.pincode}`} onPress={() => router.dismissTo('/(tabs)')} /></Section> : null}
+    {showSaved ? <Section title="Saved addresses">{addresses.data!.results.map((address) => <ResultRow key={address.id} icon={address.label.toLowerCase().includes('work') ? 'business-outline' : 'home-outline'} title={address.label || address.address_line_1} subtitle={`${address.address_line_1}, ${address.city} — ${address.postal_code}`} busy={choosing === address.id} onPress={() => void apply(address.id, address.postal_code, `${address.address_line_1}, ${address.city}`, address.city)} />)}</Section> : null}
+    {suggestions.isFetching ? <ActivityIndicator color={colors.primary} /> : null}
+    {suggestions.isError ? <Text style={styles.message}>Search isn’t available right now. Type your 6-digit pincode or use your current location.</Text> : null}
+    {suggestions.data && !suggestions.data.suggestions.length && !suggestions.isFetching ? <Text style={styles.message}>No places found for “{term}”. Try a nearby area or your pincode.</Text> : null}
+    {suggestions.data?.suggestions.length ? <Section title="Search results">{suggestions.data.suggestions.map((item: AddressSuggestion) => <ResultRow key={item.id} icon="location-outline" title={item.main_text} subtitle={item.secondary_text || item.description} busy={choosing === item.id} onPress={() => void choose(item.id, item)} />)}</Section> : null}
+  </ScrollView></SafeAreaView>;
 }
-const styles = StyleSheet.create({ safe: { flex: 1, backgroundColor: colors.white }, content: { flexGrow: 1, padding: spacing.lg, gap: spacing.xl }, header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { color: colors.heading, fontFamily: typography.extrabold, fontSize: 25 }, search: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, borderRadius: radius.pill, backgroundColor: '#F2F2F4' }, input: { flex: 1, color: colors.heading, fontFamily: typography.regular, fontSize: 18 }, or: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md }, line: { flex: 1, height: 1, backgroundColor: colors.muted }, orText: { color: colors.muted, fontFamily: typography.medium, fontSize: 13 }, current: { alignSelf: 'center', minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, borderWidth: 1.5, borderColor: colors.primary, borderRadius: radius.button }, currentText: { color: colors.primary, fontFamily: typography.medium, fontSize: 16 }, provider: { color: colors.muted, fontFamily: typography.medium, fontSize: 11, textAlign: 'center' }, message: { color: colors.body, fontFamily: typography.medium, fontSize: 12, textAlign: 'center' }, results: { gap: spacing.xs }, result: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.lg, paddingVertical: spacing.md }, resultCopy: { flex: 1 }, resultMain: { color: colors.heading, fontFamily: typography.medium, fontSize: 17, lineHeight: 23 }, resultSecondary: { marginTop: 3, color: colors.body, fontFamily: typography.regular, fontSize: 14, lineHeight: 20 } });
+function Section({ title, children }: PropsWithChildren<{ title: string }>) { return <View style={styles.results}><Text style={styles.sectionTitle}>{title}</Text>{children}</View>; }
+function ResultRow({ icon, title, subtitle, busy, onPress }: { icon: keyof typeof Ionicons.glyphMap; title: string; subtitle?: string; busy?: boolean; onPress: () => void }) {
+  return <Pressable disabled={busy} onPress={onPress} style={({ pressed }) => [styles.result, pressed && styles.pressed]}><View style={styles.resultIcon}>{busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name={icon} size={20} color={colors.primary} />}</View><View style={styles.resultCopy}><Text numberOfLines={1} style={styles.resultMain}>{title}</Text>{subtitle ? <Text numberOfLines={2} style={styles.resultSecondary}>{subtitle}</Text> : null}</View></Pressable>;
+}
+const styles = StyleSheet.create({ safe: { flex: 1, backgroundColor: colors.white }, content: { flexGrow: 1, padding: spacing.lg, gap: spacing.xl }, header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { color: colors.heading, fontFamily: typography.extrabold, fontSize: 25 }, search: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, borderRadius: radius.pill, backgroundColor: '#F2F2F4' }, input: { flex: 1, color: colors.heading, fontFamily: typography.regular, fontSize: 16 }, or: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md }, line: { flex: 1, height: 1, backgroundColor: colors.muted }, orText: { color: colors.muted, fontFamily: typography.medium, fontSize: 13 }, current: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, backgroundColor: colors.primarySoft }, currentText: { color: colors.primary, fontFamily: typography.bold, fontSize: 15 }, provider: { color: colors.muted, fontFamily: typography.medium, fontSize: 11, textAlign: 'center' }, message: { color: colors.body, fontFamily: typography.medium, fontSize: 12, textAlign: 'center' }, results: { gap: spacing.xs }, sectionTitle: { color: colors.muted, fontFamily: typography.bold, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' }, resultIcon: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 19, backgroundColor: colors.primarySoft }, pressed: { opacity: 0.6 }, result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md }, resultCopy: { flex: 1 }, resultMain: { color: colors.heading, fontFamily: typography.semibold, fontSize: 15, lineHeight: 21 }, resultSecondary: { marginTop: 3, color: colors.body, fontFamily: typography.regular, fontSize: 14, lineHeight: 20 } });

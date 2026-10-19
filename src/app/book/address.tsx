@@ -11,15 +11,16 @@ import { LoadingState, MessageState } from '@/components/ui/states';
 import { api } from '@/lib/api';
 import { useAuth } from '@/stores/auth';
 import { useBookingDraft } from '@/stores/booking';
+import { useServiceLocation } from '@/stores/location';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import type { AddressInput } from '@/types/api';
 
 const schema = z.object({ label: z.string().min(1), recipient_name: z.string().min(2), phone: z.string().regex(/^\+?[0-9]{10,13}$/, 'Enter a valid phone number'), address_line_1: z.string().min(5), address_line_2: z.string(), landmark: z.string(), locality: z.string(), city: z.string().min(2), state: z.string().min(2), postal_code: z.string().regex(/^\d{6}$/, 'Enter a 6-digit pincode'), country: z.string(), is_default: z.boolean() });
 type Form = z.infer<typeof schema>;
 export default function AddressScreen() {
-  const user = useAuth((state) => state.user); const service = useBookingDraft((state) => state.service); const selected = useBookingDraft((state) => state.address); const setAddress = useBookingDraft((state) => state.setAddress); const client = useQueryClient();
+  const user = useAuth((state) => state.user); const service = useBookingDraft((state) => state.service); const selected = useBookingDraft((state) => state.address); const setAddress = useBookingDraft((state) => state.setAddress); const client = useQueryClient(); const location = useServiceLocation((state) => state.location);
   const list = useQuery({ queryKey: ['addresses'], queryFn: api.addresses.list, enabled: Boolean(user) });
-  const { control, handleSubmit, reset } = useForm<Form>({ resolver: zodResolver(schema), defaultValues: { label: 'Home', recipient_name: user?.customer_profile?.display_name ?? '', phone: user?.phone_number ?? '+91', address_line_1: '', address_line_2: '', landmark: '', locality: '', city: 'Chennai', state: 'Tamil Nadu', postal_code: '', country: 'India', is_default: false } });
+  const { control, handleSubmit, reset } = useForm<Form>({ resolver: zodResolver(schema), defaultValues: { label: 'Home', recipient_name: user?.customer_profile?.display_name ?? '', phone: user?.phone_number ?? '+91', address_line_1: '', address_line_2: '', landmark: '', locality: '', city: location?.city || 'Chennai', state: 'Tamil Nadu', postal_code: location?.pincode ?? '', country: 'India', is_default: false } });
   const create = useMutation({ mutationFn: async (values: Form) => { const area = await api.serviceArea(values.postal_code); if (!area.is_supported) throw new Error('Purple Squad does not currently serve this pincode.'); return api.addresses.create(values as AddressInput); }, onSuccess: async (address) => { await client.invalidateQueries({ queryKey: ['addresses'] }); setAddress(address); reset(); }, onError: () => {} });
   if (!user) return <Redirect href={{ pathname: '/login', params: { returnTo: '/book/address' } }} />;
   if (!service) return <Redirect href="/(tabs)/categories" />;

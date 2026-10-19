@@ -13,7 +13,7 @@ import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 type PaymentUi = 'idle' | 'creating' | 'checkout' | 'verifying' | 'pending' | 'cancelled' | 'failed';
 export default function PaymentScreen() {
-  const { bookingId } = useLocalSearchParams<{ bookingId: string }>(); const user = useAuth((state) => state.user); const client = useQueryClient(); const [state, setState] = useState<PaymentUi>('idle'); const [message, setMessage] = useState(''); const [paymentKey] = useState(() => makeIdempotencyKey('payment'));
+  const { bookingId } = useLocalSearchParams<{ bookingId: string }>(); const user = useAuth((state) => state.user); const client = useQueryClient(); const [state, setState] = useState<PaymentUi>('idle'); const [message, setMessage] = useState('');
   const booking = useQuery({ queryKey: ['booking', bookingId], queryFn: () => api.bookings.get(bookingId!), enabled: Boolean(bookingId), refetchInterval: state === 'pending' ? 4000 : false });
   useEffect(() => {
     if (booking.data && ['CONFIRMED','TECHNICIAN_ASSIGNED','TECHNICIAN_EN_ROUTE','IN_PROGRESS','COMPLETED','CLOSED'].includes(booking.data.booking_status) && state === 'pending') {
@@ -21,7 +21,7 @@ export default function PaymentScreen() {
     }
   }, [booking.data, state]);
   const pay = useMutation({ mutationFn: async () => {
-    setState('creating'); const order = await api.payments.order(bookingId!, paymentKey); const key = order.key_id || process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID;
+    setState('creating'); const order = await api.payments.order(bookingId!, makeIdempotencyKey('payment')); const key = order.key_id || process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID;
     if (!key) throw new Error('Payment checkout is not configured. Please contact support.'); if (Platform.OS === 'web') throw new Error('Payments are only available in the Purple Squad mobile app.');
     setState('checkout'); const RazorpayCheckout = (await import('react-native-razorpay')).default;
     const result = await RazorpayCheckout.open({ key, amount: order.amount_paise, currency: order.currency, order_id: order.provider_order_id, name: 'Purple Squad', description: `Advance for ${booking.data?.booking_number ?? 'booking'}`, prefill: { contact: user?.phone_number }, theme: { color: colors.primary } });

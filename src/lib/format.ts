@@ -24,3 +24,10 @@ export function formatTime(time: string) {
 }
 
 export const formatSlot = (start: string, end: string) => `${formatTime(start)} – ${formatTime(end)}`;
+
+/** Short, stable hash of a string (djb2), used to tie idempotency keys to a request body. */
+export function hashText(text: string) {
+  let hash = 5381;
+  for (let index = 0; index < text.length; index += 1) hash = ((hash << 5) + hash + text.charCodeAt(index)) | 0;
+  return (hash >>> 0).toString(36);
+}

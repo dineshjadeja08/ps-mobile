@@ -3,18 +3,21 @@ import { router } from 'expo-router';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/stores/auth';
+import { useBookingDraft } from '@/stores/booking';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import { useLanguage, useT } from '@/i18n';
 
 export default function AccountScreen() {
   const user = useAuth((state) => state.user); const logout = useAuth((state) => state.logout);
-  const language = useLanguage((state) => state.language); const setLanguage = useLanguage((state) => state.setLanguage); const t = useT();
+  const language = useLanguage((state) => state.language); const setLanguage = useLanguage((state) => state.setLanguage); const t = useT(); const client = useQueryClient(); const resetDraft = useBookingDraft((state) => state.reset);
+  const signOut = async () => { await logout(); client.clear(); resetDraft(); };
   return <Screen title={t('account')} subtitle={user ? user.customer_profile?.display_name || user.phone_number : 'Sign in to manage your Purple Squad account.'}>
     {user ? <View style={styles.profile}><View style={styles.avatar}><Text style={styles.avatarText}>{(user.customer_profile?.display_name || 'PS').slice(0, 1).toUpperCase()}</Text></View><View><Text style={styles.name}>{user.customer_profile?.display_name || 'Purple Squad customer'}</Text><Text style={styles.phone}>{user.phone_number}</Text></View></View> : <Button onPress={() => router.push('/login')}>{t('signIn')}</Button>}
     <View style={styles.language}><View><Text style={styles.languageTitle}>{t('language')}</Text><Text style={styles.languageHint}>English / தமிழ்</Text></View><View style={styles.languageButtons}><LanguageButton active={language === 'en'} label="EN" onPress={() => void setLanguage('en')} /><LanguageButton active={language === 'ta'} label="தமிழ்" onPress={() => void setLanguage('ta')} /></View></View>
     <View style={styles.menu}>{user ? <><Menu icon="create-outline" label="Your profile" onPress={() => router.push('/profile/edit')} /><Menu icon="location-outline" label="Saved addresses" onPress={() => router.push('/addresses')} /></> : null}<Menu icon="help-circle-outline" label="Frequently asked questions" onPress={() => router.push('/help/faqs')} /><Menu icon="headset-outline" label={t('helpSupport')} onPress={() => router.push('/support')} /><Menu icon="call-outline" label={t('callSupport')} onPress={() => void Linking.openURL('tel:+917676076361')} /><Menu icon="logo-whatsapp" label={t('whatsappSupport')} onPress={() => void Linking.openURL('https://wa.me/917676076361')} /><Menu icon="shield-checkmark-outline" label={t('privacyPolicies')} onPress={() => void Linking.openURL('https://purplesquad.in/privacy-policy')} /></View>
-    {user ? <Button variant="secondary" onPress={() => void logout()}>{t('signOut')}</Button> : null}
+    {user ? <Button variant="secondary" onPress={() => void signOut()}>{t('signOut')}</Button> : null}
   </Screen>;
 }
 function Menu({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) { return <Pressable onPress={onPress} style={({ pressed }) => [styles.item, pressed && { opacity: 0.7 }]}><Ionicons name={icon} size={22} color={colors.primary} /><Text style={styles.itemLabel}>{label}</Text><Ionicons name="chevron-forward" size={19} color={colors.body} /></Pressable>; }

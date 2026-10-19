@@ -58,3 +58,5 @@ export const api = {
 };
 export const money = (value: string | number) => `₹${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 export const makeIdempotencyKey = (scope: string) => `${scope}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+/** True when the server rejected an Idempotency-Key (reused for a different request, or still being processed). */
+export const isIdempotencyError = (error: unknown) => error instanceof ApiError && (error.status === 409 || error.status === 422) && /idempot/i.test(`${error.code ?? ''} ${error.message}`);

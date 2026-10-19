@@ -22,9 +22,14 @@ const fallbacks: Record<string, number> = {
   'mosquito-net': require('../../assets/services/mosquito-net.png'),
 };
 
+/** Best available picture for a service, falling back to a bundled appliance photo. */
+export function serviceImage(service: Service) {
+  return service.list_image || service.landing_thumbnail || service.cover_image || fallbacks[service.category.slug] || fallbacks[service.slug.split('-')[0]] || fallbacks.ac;
+}
+
 export function ServiceCard({ service }: { service: Service }) {
   const t = useT();
-  const image = service.list_image || service.landing_thumbnail || service.cover_image || fallbacks[service.category.slug] || fallbacks[service.slug.split('-')[0]] || fallbacks.ac;
+  const image = serviceImage(service);
   return <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/service/[slug]', params: { slug: service.slug } })} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
     <View style={styles.imageFrame}><Image source={image} contentFit="cover" style={styles.image} transition={150} /><View style={styles.duration}><Ionicons name="time-outline" size={15} color={colors.primary} /><Text style={styles.durationText}>{service.estimated_duration_minutes} min</Text></View></View>
     <View style={styles.content}>

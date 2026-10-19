@@ -13,7 +13,10 @@ import { api } from '@/lib/api';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 export default function CategoriesScreen() {
-  const params = useLocalSearchParams<{ category?: string }>(); const [category, setCategory] = useState(params.category ?? ''); const [search, setSearch] = useState('');
+  const params = useLocalSearchParams<{ category?: string }>(); const [category, setCategory] = useState(params.category ?? '');
+  // The tab stays mounted, so follow new category links from Home or All services.
+  const [linkedCategory, setLinkedCategory] = useState(params.category);
+  if (params.category !== linkedCategory) { setLinkedCategory(params.category); if (params.category !== undefined) setCategory(params.category); } const [search, setSearch] = useState('');
   const categories = useQuery({ queryKey: ['categories'], queryFn: api.catalogue.categories });
   const services = useQuery({ queryKey: ['services', category], queryFn: () => api.catalogue.services({ category: category || undefined, page_size: 100 }), placeholderData: keepPreviousData });
   const filtered = useMemo(() => services.data?.results.filter((item) => `${item.name} ${item.short_description}`.toLowerCase().includes(search.toLowerCase())) ?? [], [services.data, search]);
