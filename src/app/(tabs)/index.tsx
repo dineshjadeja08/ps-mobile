@@ -86,7 +86,6 @@ export default function HomeScreen() {
 
   return <Screen refreshing={categories.isRefetching || allServices.isRefetching} onRefresh={() => void Promise.all([categories.refetch(), allServices.refetch(), popular.refetch()])}>
     <View style={styles.topbar}>
-      <Image source={require('../../../assets/brand/logo.png')} contentFit="contain" style={styles.logo} />
       <View style={styles.locationBlock}>
         <View style={styles.locationLine}><Ionicons name="location" size={18} color={colors.primary} /><Text style={styles.locationLabel}>{t('serviceLocation').toUpperCase()}</Text></View>
         <Pressable onPress={() => router.push('/location-search')} style={styles.addressButton}><Text numberOfLines={1} style={styles.address}>{location?.address || t('chooseLocation')}</Text><Ionicons name="chevron-down" size={16} color={colors.heading} /></Pressable>
@@ -168,7 +167,6 @@ function Assurance({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; labe
 
 const styles = StyleSheet.create({
   topbar: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  logo: { width: 44, height: 44, borderRadius: 12 },
   locationBlock: { flex: 1, minWidth: 0 },
   locationLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   locationLabel: { color: colors.primary, fontFamily: typography.extrabold, fontSize: 9, letterSpacing: 1 },
@@ -216,7 +214,7 @@ const styles = StyleSheet.create({
   action: { color: colors.primary, fontFamily: typography.bold, fontSize: 12 },
   categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: spacing.sm, borderRadius: radius.card, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
   category: { width: '25%', alignItems: 'center', gap: 6, paddingHorizontal: 3, paddingVertical: 9 },
-  categoryArt: { width: 62, height: 58, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: colors.primarySoft },
+  categoryArt: { width: 60, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: colors.primarySoft },
   categoryName: { minHeight: 28, color: colors.heading, fontFamily: typography.semibold, fontSize: 10, lineHeight: 14, textAlign: 'center' },
   assurance: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: spacing.md, paddingHorizontal: spacing.sm, borderRadius: 16, backgroundColor: colors.primarySoft },
   assuranceItem: { flex: 1, alignItems: 'center', gap: 5 },

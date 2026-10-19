@@ -27,6 +27,6 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md },
   tile: { width: '33.33%', alignItems: 'center', gap: spacing.sm, paddingHorizontal: 4 },
   pressed: { opacity: 0.6, transform: [{ scale: 0.97 }] },
-  art: { width: 84, height: 78, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border },
+  art: { width: 84, aspectRatio: 1, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border },
   name: { minHeight: 32, color: colors.heading, fontFamily: typography.semibold, fontSize: 12, lineHeight: 16, textAlign: 'center' },
 });

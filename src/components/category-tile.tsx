@@ -16,7 +16,7 @@ const styles = StyleSheet.create({
   tile: { alignItems: 'center', gap: 6 },
   active: {},
   pressed: { opacity: 0.6, transform: [{ scale: 0.97 }] },
-  art: { width: 64, height: 60, borderRadius: 16 },
+  art: { width: 64, aspectRatio: 1, borderRadius: 16 },
   allArt: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
   label: { minHeight: 28, color: colors.heading, fontFamily: typography.semibold, fontSize: 11, lineHeight: 14, textAlign: 'center' },
   activeLabel: { color: colors.primary, fontFamily: typography.bold },
