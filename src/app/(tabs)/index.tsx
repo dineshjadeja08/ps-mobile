@@ -16,7 +16,7 @@ import { useServiceLocation } from '@/stores/location';
 import { goToTab } from '@/lib/navigation';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
-const POPULAR_SEARCHES = ['AC service', 'Washing machine', 'Fridge repair', 'Water purifier', 'Cleaning', 'Plumbing'];
+const POPULAR_SEARCHES = ['AC service', 'Washing machine', 'Fridge repair', 'Water purifier', 'TV repair', 'Geyser'];
 const MOST_BOOKED_HINTS = ['ac', 'air', 'washing', 'fridge', 'refrigerator', 'purifier', 'geyser', 'tv'];
 
 const FILLER_WORDS = new Set(['service', 'services', 'repair', 'repairs', 'and', 'the', 'for', 'near', 'me']);

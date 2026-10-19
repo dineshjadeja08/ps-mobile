@@ -2,30 +2,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { APPLIANCE_PHOTOS } from '@/components/category-art';
 import { money } from '@/lib/api';
+import { applianceFor } from '@/lib/catalogue';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import type { Service } from '@/types/api';
 import { useT } from '@/i18n';
 
-const fallbacks: Record<string, number> = {
-  ac: require('../../assets/services/ac.jpg'),
-  'washing-machine': require('../../assets/services/washing-machine.jpg'),
-  refrigerator: require('../../assets/services/refrigerator.jpg'),
-  'water-purifier': require('../../assets/services/water-purifier.jpg'),
-  tv: require('../../assets/services/tv.jpg'),
-  geyser: require('../../assets/services/geyser.jpg'),
-  microwave: require('../../assets/services/microwave.jpg'),
-  dishwasher: require('../../assets/services/dishwasher.jpg'),
-  chimney: require('../../assets/services/ac.jpg'),
-  'water-tank': require('../../assets/services/water-tank.png'),
-  'sofa-repair': require('../../assets/services/sofa-repair.png'),
-  'mosquito-net': require('../../assets/services/mosquito-net.png'),
-  cctv: require('../../assets/services/cctv.jpg'),
-};
 
 /** Best available picture for a service, falling back to a bundled appliance photo. */
 export function serviceImage(service: Service) {
-  return service.list_image || service.landing_thumbnail || service.cover_image || fallbacks[service.category.slug] || fallbacks[service.slug.split('-')[0]] || fallbacks.ac;
+  return service.list_image || service.landing_thumbnail || service.cover_image || APPLIANCE_PHOTOS[applianceFor(service.category) ?? applianceFor(service) ?? 'ac'];
 }
 
 export function ServiceCard({ service }: { service: Service }) {

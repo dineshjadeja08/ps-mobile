@@ -1,3 +1,4 @@
+import { isOfferedCategory } from '@/lib/catalogue';
 import { sessionStorage } from '@/lib/session';
 import type { Address, AddressInput, AddressSuggestion, ApiErrorBody, AuthResponse, Booking, Cart, FAQ, NormalizedLocation, OtpSendResponse, Paginated, PaymentOrder, ProfileUpdate, PublicServiceArea, Service, ServiceAreaCheck, ServiceCategory, TimeSlot, User } from '@/types/api';
 
@@ -31,7 +32,10 @@ export const api = {
     verifyOtp: (phone_number: string, otp: string) => apiRequest<AuthResponse>('/api/v1/auth/otp/verify/', { method: 'POST', body: JSON.stringify({ phone_number, otp }) }),
     me: () => apiRequest<User>('/api/v1/auth/me/', { auth: true }), updateMe: (body: ProfileUpdate) => apiRequest<User>('/api/v1/auth/me/', { method: 'PATCH', auth: true, body: JSON.stringify(body) }), logout: (refresh: string) => apiRequest<void>('/api/v1/auth/logout/', { method: 'POST', auth: true, body: JSON.stringify({ refresh }) }),
   },
-  catalogue: { categories: () => apiRequest<ServiceCategory[]>('/api/v1/service-categories/'), services: (query?: Record<string, string | number | boolean | undefined>) => apiRequest<Paginated<Service>>('/api/v1/services/', { query }), service: (slug: string) => apiRequest<Service>(`/api/v1/services/${encodeURIComponent(slug)}/`) },
+  catalogue: {
+    categories: async () => (await apiRequest<ServiceCategory[]>('/api/v1/service-categories/')).filter(isOfferedCategory),
+    services: async (query?: Record<string, string | number | boolean | undefined>) => { const page = await apiRequest<Paginated<Service>>('/api/v1/services/', { query }); const results = page.results.filter((service) => isOfferedCategory(service.category)); return { ...page, count: results.length, results }; },
+    service: (slug: string) => apiRequest<Service>(`/api/v1/services/${encodeURIComponent(slug)}/`) },
   serviceArea: (postal_code: string) => apiRequest<ServiceAreaCheck>('/api/v1/service-areas/check/', { query: { postal_code } }),
   location: { reverse: (lat: number, lng: number) => apiRequest<NormalizedLocation>('/api/v1/location/reverse-geocode/', { query: { lat, lng } }), autocomplete: (input: string) => apiRequest<{ suggestions: AddressSuggestion[] }>('/api/v1/location/autocomplete/', { query: { input } }) },
   serviceAreas: () => apiRequest<PublicServiceArea[]>('/api/v1/service-areas/'),
