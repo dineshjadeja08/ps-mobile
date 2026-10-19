@@ -1,23 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApplianceArt } from '@/components/category-art';
 import { Screen } from '@/components/ui/screen';
 import { MessageState } from '@/components/ui/states';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
-import { serviceKey } from '@/lib/catalogue';
+import { GROUP_LABELS, groupsIn } from '@/lib/catalogue';
+import { goToTab } from '@/lib/navigation';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
-/** Every service Purple Squad offers as an icon grid, like the website's services menu. */
+/** Every service category as an icon grid, like the website's services menu. Tapping one lists its services. */
 export default function AllServicesScreen() {
   const services = useQuery({ queryKey: ['services', ''], queryFn: () => api.catalogue.services({ page_size: 100 }) });
-  return <Screen title="All services" subtitle="Choose a service to see details and book." refreshing={services.isRefetching} onRefresh={() => void services.refetch()}>
+  return <Screen title="All services" subtitle="Pick a category to see its services." refreshing={services.isRefetching} onRefresh={() => void services.refetch()}>
     {services.isError ? <MessageState title="Couldn’t load services" message={services.error.message} actionLabel="Retry" onAction={() => void services.refetch()} /> : <View style={styles.grid}>
       {services.isLoading ? Array.from({ length: 12 }, (_, index) => <View key={index} style={styles.tile}><Skeleton width={84} height={78} borderRadius={18} /><Skeleton width={64} height={12} /></View>)
-        : services.data?.results.map((service) => <Pressable key={service.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/service/[slug]', params: { slug: service.slug } })} style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
-          <ApplianceArt appliance={serviceKey(service)} size={34} style={styles.art} />
-          <Text numberOfLines={2} style={styles.name}>{service.name}</Text>
+        : groupsIn(services.data?.results ?? []).map((key) => <Pressable key={key} accessibilityRole="button" onPress={() => goToTab({ pathname: '/(tabs)/categories', params: { group: key } })} style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
+          <ApplianceArt appliance={key} size={34} style={styles.art} />
+          <Text numberOfLines={2} style={styles.name}>{GROUP_LABELS[key]}</Text>
         </Pressable>)}
     </View>}
   </Screen>;

@@ -37,3 +37,18 @@ export const serviceKey = (service: { slug: string; name: string; category: { sl
 
 /** Sort helper: offered services in the order above. */
 export const offeredRank = (key: ApplianceKey | null) => (key ? OFFERED.indexOf(key) : OFFERED.length);
+
+/** Display names for the appliance categories shown as icons in the app. */
+export const GROUP_LABELS: Record<ApplianceKey, string> = {
+  'water-tank': 'Water Tank Cleaning', sofa: 'Sofa Repair', 'mosquito-net': 'Mosquito Net', ac: 'AC Service',
+  'washing-machine': 'Washing Machine', refrigerator: 'Refrigerator', 'water-purifier': 'Water Purifier', tv: 'TV Repair',
+  geyser: 'Geyser', microwave: 'Microwave', dishwasher: 'Dishwasher', chimney: 'Chimney', cctv: 'CCTV',
+};
+
+/** The categories that currently have at least one service, in display order. */
+export function groupsIn(services: { slug: string; name: string; category: { slug: string; name: string } }[]) {
+  const present = new Set(services.map(serviceKey).filter((key): key is ApplianceKey => key !== null));
+  return OFFERED.filter((key) => present.has(key));
+}
+
+export const isApplianceKey = (value: unknown): value is ApplianceKey => typeof value === 'string' && (OFFERED as readonly string[]).includes(value);

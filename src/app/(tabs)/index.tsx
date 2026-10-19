@@ -8,9 +8,9 @@ import { ServiceCard, serviceImage, serviceImageFit } from '@/components/service
 import { Screen } from '@/components/ui/screen';
 import { LoadingState, MessageState } from '@/components/ui/states';
 import { ServiceCardSkeleton } from '@/components/ui/skeleton';
-import { ApplianceArt, CategoryArt } from '@/components/category-art';
+import { ApplianceArt } from '@/components/category-art';
 import { api, money } from '@/lib/api';
-import { serviceKey } from '@/lib/catalogue';
+import { GROUP_LABELS, groupsIn, serviceKey, type ApplianceKey } from '@/lib/catalogue';
 import { useT } from '@/i18n';
 import { useAuth } from '@/stores/auth';
 import { useServiceLocation } from '@/stores/location';
@@ -50,13 +50,13 @@ export default function HomeScreen() {
   const services = useMemo(() => allServices.data?.results ?? [], [allServices.data]);
   const term = search.trim().toLowerCase();
   const suggestions = useMemo(() => {
-    if (!term) return { services: [], categories: [] };
+    if (!term) return { services: [], groups: [] };
     const tokens = searchTokens(term);
     const rank = (name: string) => (name.toLowerCase().startsWith(term) ? 0 : matchesAll(name, tokens) ? 1 : 2);
     const matchingServices = services.filter((item) => matchesAll(`${item.name} ${item.slug} ${item.category.name} ${item.short_description}`, tokens)).sort((a, b) => rank(a.name) - rank(b.name)).slice(0, 6);
-    const matchingCategories = (categories.data ?? []).filter((item) => matchesAll(`${item.name} ${item.slug}`, tokens)).slice(0, 3);
-    return { services: matchingServices, categories: matchingCategories };
-  }, [term, services, categories.data]);
+    const matchingGroups = groupsIn(services).filter((key) => matchesAll(`${GROUP_LABELS[key]} ${key}`, tokens)).slice(0, 3);
+    return { services: matchingServices, groups: matchingGroups };
+  }, [term, services]);
   const mostBooked = useMemo(() => {
     const flagged = popular.data?.results.length ? popular.data.results : services.filter((item) => item.is_popular || item.is_featured);
     if (flagged.length) return flagged.slice(0, 8);
@@ -64,10 +64,9 @@ export default function HomeScreen() {
   }, [popular.data, services]);
   const trending = useMemo(() => (mostBooked.length ? mostBooked : services).slice(0, 4), [mostBooked, services]);
 
-  const categoryItems = categories.data?.slice(0, 5) ?? [];
-  const gridServices = services.slice(0, 7);
+  const groups = useMemo(() => groupsIn(services), [services]);
   const openService = (slug: string) => { setSearchFocused(false); router.push({ pathname: '/service/[slug]', params: { slug } }); };
-  const openCategory = (slug: string) => { setSearchFocused(false); goToTab({ pathname: '/(tabs)/categories', params: { category: slug } }); };
+  const openGroup = (group: ApplianceKey) => { setSearchFocused(false); goToTab({ pathname: '/(tabs)/categories', params: { group } }); };
   const showPanel = searchFocused || Boolean(term);
 
   // Android Back on Home: close the search panel first, then ask for a second press before leaving the app.
@@ -117,17 +116,17 @@ export default function HomeScreen() {
       {!term ? <>
         <Text style={styles.panelTitle}>Popular searches</Text>
         <View style={styles.chips}>{POPULAR_SEARCHES.map((label) => <Pressable key={label} onPress={() => setSearch(label)} style={styles.chip}><Ionicons name="trending-up" size={14} color={colors.primary} /><Text style={styles.chipText}>{label}</Text></Pressable>)}</View>
-        {categoryItems.length ? <><Text style={styles.panelTitle}>Browse categories</Text>{categoryItems.map((category) => <SuggestionRow key={category.id} title={category.name} subtitle="Category" art={<CategoryArt category={category} size={20} style={styles.rowArt} />} onPress={() => openCategory(category.slug)} />)}</> : null}
-      </> : allServices.isLoading ? <ServiceCardSkeleton count={1} /> : suggestions.services.length || suggestions.categories.length ? <>
-        {suggestions.categories.map((category) => <SuggestionRow key={category.id} title={category.name} subtitle="Category · see all services" art={<CategoryArt category={category} size={20} style={styles.rowArt} />} onPress={() => openCategory(category.slug)} />)}
+        {groups.length ? <><Text style={styles.panelTitle}>Browse categories</Text>{groups.slice(0, 5).map((key) => <SuggestionRow key={key} title={GROUP_LABELS[key]} subtitle="Category" art={<ApplianceArt appliance={key} size={20} style={styles.rowArt} />} onPress={() => openGroup(key)} />)}</> : null}
+      </> : allServices.isLoading ? <ServiceCardSkeleton count={1} /> : suggestions.services.length || suggestions.groups.length ? <>
+        {suggestions.groups.map((key) => <SuggestionRow key={key} title={GROUP_LABELS[key]} subtitle="Category · see all services" art={<ApplianceArt appliance={key} size={20} style={styles.rowArt} />} onPress={() => openGroup(key)} />)}
         {suggestions.services.map((service) => <SuggestionRow key={service.id} title={service.name} subtitle={`${service.category.name} · ${t('startsAt')} ${money(service.effective_price)}`} art={<ApplianceArt appliance={serviceKey(service)} size={20} style={styles.rowArt} />} onPress={() => openService(service.slug)} />)}
       </> : <MessageState title={t('noMatches')} message={t('tryAnother')} actionLabel="Browse all services" onAction={() => router.push('/all-categories')} />}
     </View> : <>
       <SectionTitle title="Our Services" action={t('seeAll')} onPress={() => router.push('/all-categories')} />
       {allServices.isLoading ? <LoadingState /> : allServices.isError ? <MessageState title="Couldn’t load services" message={allServices.error.message} actionLabel="Retry" onAction={() => void allServices.refetch()} /> : <View style={styles.categoryGrid}>
-        {gridServices.map((service) => <Pressable key={service.id} onPress={() => openService(service.slug)} style={styles.category}>
-          <ApplianceArt appliance={serviceKey(service)} size={30} style={styles.categoryArt} />
-          <Text numberOfLines={2} style={styles.categoryName}>{service.name}</Text>
+        {groups.slice(0, 7).map((key) => <Pressable key={key} onPress={() => openGroup(key)} style={styles.category}>
+          <ApplianceArt appliance={key} size={30} style={styles.categoryArt} />
+          <Text numberOfLines={2} style={styles.categoryName}>{GROUP_LABELS[key]}</Text>
         </Pressable>)}
         <Pressable onPress={() => router.push('/all-categories')} style={styles.category}><View style={styles.categoryArt}><Ionicons name="grid-outline" size={29} color={colors.primary} /></View><Text style={styles.categoryName}>{t('viewAll')}</Text></Pressable>
       </View>}
