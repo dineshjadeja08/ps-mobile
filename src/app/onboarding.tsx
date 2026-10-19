@@ -8,8 +8,8 @@ import { onboardingStorage } from '@/lib/session';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 const services = [
-  ['ac', 'AC'], ['washing-machine', 'Washer'], ['refrigerator', 'Fridge'], ['water-purifier', 'Water purifier'],
-  ['tv', 'TV'], ['geyser', 'Geyser'], ['microwave', 'Microwave'], ['cctv', 'CCTV'],
+  ['ac', 'AC'], ['washing-machine', 'Washer'], ['refrigerator', 'Fridge'], ['water-purifier', 'Purifier'],
+  ['tv', 'TV'], ['geyser', 'Geyser'], ['water-tank', 'Water tank'], ['sofa', 'Sofa'],
 ] as const;
 
 export default function OnboardingScreen() {

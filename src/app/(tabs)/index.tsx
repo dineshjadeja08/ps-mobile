@@ -8,15 +8,16 @@ import { ServiceCard, serviceImage } from '@/components/service-card';
 import { Screen } from '@/components/ui/screen';
 import { LoadingState, MessageState } from '@/components/ui/states';
 import { ServiceCardSkeleton } from '@/components/ui/skeleton';
-import { CategoryArt } from '@/components/category-art';
+import { ApplianceArt, CategoryArt } from '@/components/category-art';
 import { api, money } from '@/lib/api';
+import { serviceKey } from '@/lib/catalogue';
 import { useT } from '@/i18n';
 import { useAuth } from '@/stores/auth';
 import { useServiceLocation } from '@/stores/location';
 import { goToTab } from '@/lib/navigation';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
-const POPULAR_SEARCHES = ['AC service', 'Washing machine', 'Fridge repair', 'Water purifier', 'TV repair', 'Geyser'];
+const POPULAR_SEARCHES = ['AC service', 'Washing machine', 'Fridge repair', 'Water tank cleaning', 'Sofa repair', 'Chimney'];
 const MOST_BOOKED_HINTS = ['ac', 'air', 'washing', 'fridge', 'refrigerator', 'purifier', 'geyser', 'tv'];
 
 const FILLER_WORDS = new Set(['service', 'services', 'repair', 'repairs', 'and', 'the', 'for', 'near', 'me']);
@@ -63,7 +64,8 @@ export default function HomeScreen() {
   }, [popular.data, services]);
   const trending = useMemo(() => (mostBooked.length ? mostBooked : services).slice(0, 4), [mostBooked, services]);
 
-  const categoryItems = categories.data?.slice(0, 7) ?? [];
+  const categoryItems = categories.data?.slice(0, 5) ?? [];
+  const gridServices = services.slice(0, 7);
   const openService = (slug: string) => { setSearchFocused(false); router.push({ pathname: '/service/[slug]', params: { slug } }); };
   const openCategory = (slug: string) => { setSearchFocused(false); goToTab({ pathname: '/(tabs)/categories', params: { category: slug } }); };
   const showPanel = searchFocused || Boolean(term);
@@ -100,17 +102,17 @@ export default function HomeScreen() {
       {!term ? <>
         <Text style={styles.panelTitle}>Popular searches</Text>
         <View style={styles.chips}>{POPULAR_SEARCHES.map((label) => <Pressable key={label} onPress={() => setSearch(label)} style={styles.chip}><Ionicons name="trending-up" size={14} color={colors.primary} /><Text style={styles.chipText}>{label}</Text></Pressable>)}</View>
-        {categoryItems.length ? <><Text style={styles.panelTitle}>Browse categories</Text>{categoryItems.slice(0, 5).map((category) => <SuggestionRow key={category.id} title={category.name} subtitle="Category" art={<CategoryArt category={category} size={20} style={styles.rowArt} />} onPress={() => openCategory(category.slug)} />)}</> : null}
+        {categoryItems.length ? <><Text style={styles.panelTitle}>Browse categories</Text>{categoryItems.map((category) => <SuggestionRow key={category.id} title={category.name} subtitle="Category" art={<CategoryArt category={category} size={20} style={styles.rowArt} />} onPress={() => openCategory(category.slug)} />)}</> : null}
       </> : allServices.isLoading ? <ServiceCardSkeleton count={1} /> : suggestions.services.length || suggestions.categories.length ? <>
         {suggestions.categories.map((category) => <SuggestionRow key={category.id} title={category.name} subtitle="Category · see all services" art={<CategoryArt category={category} size={20} style={styles.rowArt} />} onPress={() => openCategory(category.slug)} />)}
         {suggestions.services.map((service) => <SuggestionRow key={service.id} title={service.name} subtitle={`${service.category.name} · ${t('startsAt')} ${money(service.effective_price)}`} art={<Image source={serviceImage(service)} contentFit="cover" style={styles.rowArt} />} onPress={() => openService(service.slug)} />)}
       </> : <MessageState title={t('noMatches')} message={t('tryAnother')} actionLabel="Browse all services" onAction={() => router.push('/all-categories')} />}
     </View> : <>
       <SectionTitle title="Our Services" action={t('seeAll')} onPress={() => router.push('/all-categories')} />
-      {categories.isLoading ? <LoadingState /> : categories.isError ? <MessageState title="Couldn’t load services" message={categories.error.message} actionLabel="Retry" onAction={() => void categories.refetch()} /> : <View style={styles.categoryGrid}>
-        {categoryItems.map((category) => <Pressable key={category.id} onPress={() => openCategory(category.slug)} style={styles.category}>
-          <CategoryArt category={category} size={30} style={styles.categoryArt} />
-          <Text numberOfLines={2} style={styles.categoryName}>{category.name}</Text>
+      {allServices.isLoading ? <LoadingState /> : allServices.isError ? <MessageState title="Couldn’t load services" message={allServices.error.message} actionLabel="Retry" onAction={() => void allServices.refetch()} /> : <View style={styles.categoryGrid}>
+        {gridServices.map((service) => <Pressable key={service.id} onPress={() => openService(service.slug)} style={styles.category}>
+          <ApplianceArt appliance={serviceKey(service)} size={30} style={styles.categoryArt} />
+          <Text numberOfLines={2} style={styles.categoryName}>{service.name}</Text>
         </Pressable>)}
         <Pressable onPress={() => router.push('/all-categories')} style={styles.category}><View style={styles.categoryArt}><Ionicons name="grid-outline" size={29} color={colors.primary} /></View><Text style={styles.categoryName}>{t('viewAll')}</Text></Pressable>
       </View>}

@@ -1,22 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CategoryArt } from '@/components/category-art';
+import { ApplianceArt } from '@/components/category-art';
 import { Screen } from '@/components/ui/screen';
 import { MessageState } from '@/components/ui/states';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
-import { goToTab } from '@/lib/navigation';
+import { serviceKey } from '@/lib/catalogue';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
-/** Every service category as an icon grid, like the website's services menu. */
-export default function AllCategoriesScreen() {
-  const categories = useQuery({ queryKey: ['categories'], queryFn: api.catalogue.categories });
-  return <Screen title="All services" subtitle="Pick a category to see its services." refreshing={categories.isRefetching} onRefresh={() => void categories.refetch()}>
-    {categories.isError ? <MessageState title="Couldn’t load services" message={categories.error.message} actionLabel="Retry" onAction={() => void categories.refetch()} /> : <View style={styles.grid}>
-      {categories.isLoading ? Array.from({ length: 9 }, (_, index) => <View key={index} style={styles.tile}><Skeleton width={72} height={68} borderRadius={18} /><Skeleton width={64} height={12} /></View>)
-        : categories.data?.map((category) => <Pressable key={category.id} accessibilityRole="button" onPress={() => goToTab({ pathname: '/(tabs)/categories', params: { category: category.slug } })} style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
-          <CategoryArt category={category} size={32} style={styles.art} />
-          <Text numberOfLines={2} style={styles.name}>{category.name}</Text>
+/** Every service Purple Squad offers as an icon grid, like the website's services menu. */
+export default function AllServicesScreen() {
+  const services = useQuery({ queryKey: ['services', ''], queryFn: () => api.catalogue.services({ page_size: 100 }) });
+  return <Screen title="All services" subtitle="Choose a service to see details and book." refreshing={services.isRefetching} onRefresh={() => void services.refetch()}>
+    {services.isError ? <MessageState title="Couldn’t load services" message={services.error.message} actionLabel="Retry" onAction={() => void services.refetch()} /> : <View style={styles.grid}>
+      {services.isLoading ? Array.from({ length: 12 }, (_, index) => <View key={index} style={styles.tile}><Skeleton width={84} height={78} borderRadius={18} /><Skeleton width={64} height={12} /></View>)
+        : services.data?.results.map((service) => <Pressable key={service.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/service/[slug]', params: { slug: service.slug } })} style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
+          <ApplianceArt appliance={serviceKey(service)} size={34} style={styles.art} />
+          <Text numberOfLines={2} style={styles.name}>{service.name}</Text>
         </Pressable>)}
     </View>}
   </Screen>;

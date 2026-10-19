@@ -29,14 +29,12 @@ export default function LocationSearchScreen() {
       goHome();
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Couldn’t check this location. Please try again.'); } finally { setChoosing(null); }
   };
-  const choose = async (id: string, location: NormalizedLocation) => {
+  const choose = async (id: string, location: NormalizedLocation & { description?: string }) => {
+    setChoosing(id); setMessage('');
     let pincode = location.pincode;
-    if (!pincode && location.latitude != null && location.longitude != null) {
-      setChoosing(id);
-      try { pincode = (await api.location.reverse(location.latitude, location.longitude)).pincode; } catch { /* handled below */ } finally { setChoosing(null); }
-    }
-    if (!pincode) { setMessage('We couldn’t find a pincode for that place. Pick a more specific result or type your 6-digit pincode.'); return; }
-    await apply(id, pincode, location.formatted_address, location.city);
+    try { if (!pincode) pincode = await findPincode(location); } finally { setChoosing(null); }
+    if (!pincode) { setMessage('We couldn’t find a pincode for that place. Type your 6-digit pincode instead.'); return; }
+    await apply(id, pincode, location.formatted_address || location.description || '', location.city);
   };
   const locateCurrent = async () => {
     setLocating(true); setMessage('');
@@ -64,6 +62,27 @@ export default function LocationSearchScreen() {
     {suggestions.data && !suggestions.data.suggestions.length && !suggestions.isFetching ? <Text style={styles.message}>No places found for “{term}”. Try a nearby area or your pincode.</Text> : null}
     {suggestions.data?.suggestions.length ? <Section title="Search results">{suggestions.data.suggestions.map((item: AddressSuggestion) => <ResultRow key={item.id} icon="location-outline" title={item.main_text} subtitle={item.secondary_text || item.description} busy={choosing === item.id} onPress={() => void choose(item.id, item)} />)}</Section> : null}
   </ScrollView></SafeAreaView>;
+}
+/**
+ * Search results for an area (e.g. "Anna Nagar") often come without a pincode.
+ * Try, in order: a pincode in the text, the backend's reverse lookup of the result's
+ * coordinates, then the phone's own geocoder on the place name.
+ */
+async function findPincode(location: NormalizedLocation & { description?: string }) {
+  const text = `${location.formatted_address ?? ''} ${location.description ?? ''}`;
+  const inText = text.match(/\b(\d{6})\b/)?.[1];
+  if (inText) return inText;
+  const fromCoords = async (latitude: number, longitude: number) => {
+    try { const found = (await api.location.reverse(latitude, longitude)).pincode; if (found) return found; } catch { /* fall back to the device */ }
+    try { const [place] = await Location.reverseGeocodeAsync({ latitude, longitude }); return place?.postalCode?.replace(/\s/g, '') || ''; } catch { return ''; }
+  };
+  if (location.latitude != null && location.longitude != null) { const found = await fromCoords(location.latitude, location.longitude); if (found) return found; }
+  const query = [location.description || location.formatted_address, location.city].filter(Boolean).join(', ');
+  if (!query) return '';
+  // Android's geocoder may need location permission; ask once, and carry on either way.
+  try { if (!(await Location.getForegroundPermissionsAsync()).granted) await Location.requestForegroundPermissionsAsync(); } catch { /* ignore */ }
+  try { const [point] = await Location.geocodeAsync(query); if (point) return await fromCoords(point.latitude, point.longitude); } catch { /* no device geocoder */ }
+  return '';
 }
 function Section({ title, children }: PropsWithChildren<{ title: string }>) { return <View style={styles.results}><Text style={styles.sectionTitle}>{title}</Text>{children}</View>; }
 function ResultRow({ icon, title, subtitle, busy, onPress }: { icon: keyof typeof Ionicons.glyphMap; title: string; subtitle?: string; busy?: boolean; onPress: () => void }) {

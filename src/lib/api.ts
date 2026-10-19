@@ -1,4 +1,4 @@
-import { isOfferedCategory } from '@/lib/catalogue';
+import { applianceFor, offeredRank, serviceKey } from '@/lib/catalogue';
 import { sessionStorage } from '@/lib/session';
 import type { Address, AddressInput, AddressSuggestion, ApiErrorBody, AuthResponse, Booking, Cart, FAQ, NormalizedLocation, OtpSendResponse, Paginated, PaymentOrder, ProfileUpdate, PublicServiceArea, Service, ServiceAreaCheck, ServiceCategory, TimeSlot, User } from '@/types/api';
 
@@ -33,8 +33,18 @@ export const api = {
     me: () => apiRequest<User>('/api/v1/auth/me/', { auth: true }), updateMe: (body: ProfileUpdate) => apiRequest<User>('/api/v1/auth/me/', { method: 'PATCH', auth: true, body: JSON.stringify(body) }), logout: (refresh: string) => apiRequest<void>('/api/v1/auth/logout/', { method: 'POST', auth: true, body: JSON.stringify({ refresh }) }),
   },
   catalogue: {
-    categories: async () => (await apiRequest<ServiceCategory[]>('/api/v1/service-categories/')).filter(isOfferedCategory),
-    services: async (query?: Record<string, string | number | boolean | undefined>) => { const page = await apiRequest<Paginated<Service>>('/api/v1/services/', { query }); const results = page.results.filter((service) => isOfferedCategory(service.category)); return { ...page, count: results.length, results }; },
+    // Only categories that contain at least one offered service.
+    categories: async () => {
+      const [categories, services] = await Promise.all([apiRequest<ServiceCategory[]>('/api/v1/service-categories/'), apiRequest<Paginated<Service>>('/api/v1/services/', { query: { page_size: 200 } })]);
+      const used = new Set(services.results.filter((service) => serviceKey(service)).map((service) => service.category.slug));
+      return categories.filter((category) => used.has(category.slug) || applianceFor(category));
+    },
+    // Only offered services, in the app's display order.
+    services: async (query?: Record<string, string | number | boolean | undefined>) => {
+      const page = await apiRequest<Paginated<Service>>('/api/v1/services/', { query });
+      const results = page.results.filter((service) => serviceKey(service)).sort((a, b) => offeredRank(serviceKey(a)) - offeredRank(serviceKey(b)));
+      return { ...page, count: results.length, results };
+    },
     service: (slug: string) => apiRequest<Service>(`/api/v1/services/${encodeURIComponent(slug)}/`) },
   serviceArea: (postal_code: string) => apiRequest<ServiceAreaCheck>('/api/v1/service-areas/check/', { query: { postal_code } }),
   location: { reverse: (lat: number, lng: number) => apiRequest<NormalizedLocation>('/api/v1/location/reverse-geocode/', { query: { lat, lng } }), autocomplete: (input: string) => apiRequest<{ suggestions: AddressSuggestion[] }>('/api/v1/location/autocomplete/', { query: { input } }) },

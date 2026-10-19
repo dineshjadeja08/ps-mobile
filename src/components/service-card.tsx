@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { APPLIANCE_PHOTOS } from '@/components/category-art';
 import { money } from '@/lib/api';
-import { applianceFor } from '@/lib/catalogue';
+import { serviceKey } from '@/lib/catalogue';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import type { Service } from '@/types/api';
 import { useT } from '@/i18n';
@@ -12,7 +12,7 @@ import { useT } from '@/i18n';
 
 /** Best available picture for a service, falling back to a bundled appliance photo. */
 export function serviceImage(service: Service) {
-  return service.list_image || service.landing_thumbnail || service.cover_image || APPLIANCE_PHOTOS[applianceFor(service.category) ?? applianceFor(service) ?? 'ac'];
+  return service.list_image || service.landing_thumbnail || service.cover_image || APPLIANCE_PHOTOS[serviceKey(service) ?? 'ac'];
 }
 
 export function ServiceCard({ service }: { service: Service }) {
