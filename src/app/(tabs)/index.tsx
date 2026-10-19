@@ -11,7 +11,7 @@ import { ServiceCardSkeleton } from '@/components/ui/skeleton';
 import { ApplianceArt } from '@/components/category-art';
 import { api, money } from '@/lib/api';
 import { GROUP_LABELS, groupsIn, serviceKey, type ApplianceKey } from '@/lib/catalogue';
-import { useT } from '@/i18n';
+import { useT, tr } from '@/i18n';
 import { useAuth } from '@/stores/auth';
 import { useServiceLocation } from '@/stores/location';
 import { goToTab } from '@/lib/navigation';
@@ -78,7 +78,7 @@ export default function HomeScreen() {
       const now = Date.now();
       if (now - lastBackPress.current < 2000) return false;
       lastBackPress.current = now;
-      ToastAndroid.show('Press back again to exit', ToastAndroid.SHORT);
+      ToastAndroid.show(tr('Press back again to exit'), ToastAndroid.SHORT);
       return true;
     });
     return () => subscription.remove();
@@ -90,7 +90,7 @@ export default function HomeScreen() {
         <View style={styles.locationLine}><Ionicons name="location" size={18} color={colors.primary} /><Text style={styles.locationLabel}>{t('serviceLocation').toUpperCase()}</Text></View>
         <Pressable onPress={() => router.push('/location-search')} style={styles.addressButton}><Text numberOfLines={1} style={styles.address}>{location?.address || t('chooseLocation')}</Text><Ionicons name="chevron-down" size={16} color={colors.heading} /></Pressable>
       </View>
-      <Pressable accessibilityLabel="Open cart" onPress={() => router.push(user ? '/cart' : { pathname: '/login', params: { returnTo: '/cart' } })} style={styles.cartButton}><Ionicons name="bag-handle-outline" size={22} color={colors.heading} />{cart.data?.count ? <View style={styles.cartBadge}><Text style={styles.cartBadgeText}>{cart.data.count > 9 ? '9+' : cart.data.count}</Text></View> : null}</Pressable>
+      <Pressable accessibilityLabel={tr('Open cart')} onPress={() => router.push(user ? '/cart' : { pathname: '/login', params: { returnTo: '/cart' } })} style={styles.cartButton}><Ionicons name="bag-handle-outline" size={22} color={colors.heading} />{cart.data?.count ? <View style={styles.cartBadge}><Text style={styles.cartBadgeText}>{cart.data.count > 9 ? '9+' : cart.data.count}</Text></View> : null}</Pressable>
     </View>
 
     {area.data ? <Text style={[styles.areaMessage, { color: area.data.is_supported ? colors.success : colors.danger }]}>{area.data.is_supported ? `${t('availableIn')} ${area.data.service_area?.name ?? postalCode}` : t('unavailableArea')}</Text> : null}
@@ -99,46 +99,46 @@ export default function HomeScreen() {
       <Image source={require('../../../assets/images/home-hero.jpg')} contentFit="cover" contentPosition="right" style={styles.heroImage} />
       <View style={styles.heroShade} />
       <View style={styles.heroCopy}>
-        <Text style={styles.heroEyebrow}>PURPLE SQUAD HOME CARE</Text>
-        <Text style={styles.heroTitle}>Expert service,{`\n`}right at your doorstep.</Text>
-        <View style={styles.heroTrust}><Ionicons name="shield-checkmark" size={15} color={colors.white} /><Text style={styles.heroTrustText}>Verified professionals · Clear pricing</Text></View>
+        <Text style={styles.heroEyebrow}>{tr('PURPLE SQUAD HOME CARE')}</Text>
+        <Text style={styles.heroTitle}>{tr('Expert service,')}{`\n`}{tr('right at your doorstep.')}</Text>
+        <View style={styles.heroTrust}><Ionicons name="shield-checkmark" size={15} color={colors.white} /><Text style={styles.heroTrustText}>{tr('Verified professionals · Clear pricing')}</Text></View>
       </View>
     </View> : null}
 
     <View style={[styles.searchBox, showPanel && styles.searchBoxActive]}>
-      {showPanel ? <Pressable accessibilityLabel="Close search" hitSlop={10} onPress={() => { setSearch(''); setSearchFocused(false); Keyboard.dismiss(); }}><Ionicons name="arrow-back" size={21} color={colors.primary} /></Pressable> : <Ionicons name="search" size={21} color={colors.muted} />}
+      {showPanel ? <Pressable accessibilityLabel={tr('Close search')} hitSlop={10} onPress={() => { setSearch(''); setSearchFocused(false); Keyboard.dismiss(); }}><Ionicons name="arrow-back" size={21} color={colors.primary} /></Pressable> : <Ionicons name="search" size={21} color={colors.muted} />}
       <TextInput value={search} onChangeText={setSearch} onFocus={() => setSearchFocused(true)} placeholder={t('searchPlaceholder')} placeholderTextColor={colors.muted} style={styles.searchInput} returnKeyType="search" />
-      {search ? <Pressable accessibilityLabel="Clear search" hitSlop={10} onPress={() => setSearch('')}><Ionicons name="close-circle" size={20} color={colors.muted} /></Pressable> : null}
+      {search ? <Pressable accessibilityLabel={tr('Clear search')} hitSlop={10} onPress={() => setSearch('')}><Ionicons name="close-circle" size={20} color={colors.muted} /></Pressable> : null}
     </View>
 
     {showPanel ? <View style={styles.panel}>
       {!term ? <>
-        <Text style={styles.panelTitle}>Popular searches</Text>
-        <View style={styles.chips}>{POPULAR_SEARCHES.map((label) => <Pressable key={label} onPress={() => setSearch(label)} style={styles.chip}><Ionicons name="trending-up" size={14} color={colors.primary} /><Text style={styles.chipText}>{label}</Text></Pressable>)}</View>
-        {groups.length ? <><Text style={styles.panelTitle}>Browse categories</Text>{groups.slice(0, 5).map((key) => <SuggestionRow key={key} title={GROUP_LABELS[key]} subtitle="Category" art={<ApplianceArt appliance={key} size={20} style={styles.rowArt} />} onPress={() => openGroup(key)} />)}</> : null}
+        <Text style={styles.panelTitle}>{tr('Popular searches')}</Text>
+        <View style={styles.chips}>{POPULAR_SEARCHES.map((label) => <Pressable key={label} onPress={() => setSearch(label)} style={styles.chip}><Ionicons name="trending-up" size={14} color={colors.primary} /><Text style={styles.chipText}>{tr(label)}</Text></Pressable>)}</View>
+        {groups.length ? <><Text style={styles.panelTitle}>{tr('Browse categories')}</Text>{groups.slice(0, 5).map((key) => <SuggestionRow key={key} title={tr(GROUP_LABELS[key])} subtitle={tr('Category')} art={<ApplianceArt appliance={key} size={20} style={styles.rowArt} />} onPress={() => openGroup(key)} />)}</> : null}
       </> : allServices.isLoading ? <ServiceCardSkeleton count={1} /> : suggestions.services.length || suggestions.groups.length ? <>
-        {suggestions.groups.map((key) => <SuggestionRow key={key} title={GROUP_LABELS[key]} subtitle="Category · see all services" art={<ApplianceArt appliance={key} size={20} style={styles.rowArt} />} onPress={() => openGroup(key)} />)}
+        {suggestions.groups.map((key) => <SuggestionRow key={key} title={tr(GROUP_LABELS[key])} subtitle={tr('Category · see all services')} art={<ApplianceArt appliance={key} size={20} style={styles.rowArt} />} onPress={() => openGroup(key)} />)}
         {suggestions.services.map((service) => <SuggestionRow key={service.id} title={service.name} subtitle={`${service.category.name} · ${t('startsAt')} ${money(service.effective_price)}`} art={<ApplianceArt appliance={serviceKey(service)} size={20} style={styles.rowArt} />} onPress={() => openService(service.slug)} />)}
-      </> : <MessageState title={t('noMatches')} message={t('tryAnother')} actionLabel="Browse all services" onAction={() => router.push('/all-categories')} />}
+      </> : <MessageState title={t('noMatches')} message={t('tryAnother')} actionLabel={tr('Browse all services')} onAction={() => router.push('/all-categories')} />}
     </View> : <>
-      <SectionTitle title="Our Services" action={t('seeAll')} onPress={() => router.push('/all-categories')} />
-      {allServices.isLoading ? <LoadingState /> : allServices.isError ? <MessageState title="Couldn’t load services" message={allServices.error.message} actionLabel="Retry" onAction={() => void allServices.refetch()} /> : <View style={styles.categoryGrid}>
+      <SectionTitle title={tr('Our Services')} action={t('seeAll')} onPress={() => router.push('/all-categories')} />
+      {allServices.isLoading ? <LoadingState /> : allServices.isError ? <MessageState title={tr('Couldn’t load services')} message={allServices.error.message} actionLabel={tr('Retry')} onAction={() => void allServices.refetch()} /> : <View style={styles.categoryGrid}>
         {groups.slice(0, 7).map((key) => <Pressable key={key} onPress={() => openGroup(key)} style={styles.category}>
           <ApplianceArt appliance={key} size={30} style={styles.categoryArt} />
-          <Text numberOfLines={2} style={styles.categoryName}>{GROUP_LABELS[key]}</Text>
+          <Text numberOfLines={2} style={styles.categoryName}>{tr(GROUP_LABELS[key])}</Text>
         </Pressable>)}
         <Pressable onPress={() => router.push('/all-categories')} style={styles.category}><View style={styles.categoryArt}><Ionicons name="grid-outline" size={29} color={colors.primary} /></View><Text style={styles.categoryName}>{t('viewAll')}</Text></Pressable>
       </View>}
 
       {mostBooked.length ? <>
-        <SectionTitle title="Most booked services" />
+        <SectionTitle title={tr('Most booked services')} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={BANNER_WIDTH + spacing.md} decelerationRate="fast" contentContainerStyle={styles.banners} style={styles.bannerScroll}>
           {mostBooked.map((service, index) => <Pressable key={service.id} accessibilityRole="button" onPress={() => openService(service.slug)} style={({ pressed }) => [styles.banner, { backgroundColor: BANNER_COLORS[index % BANNER_COLORS.length] }, pressed && styles.bannerPressed]}>
             <View style={styles.bannerCopy}>
-              <Text style={styles.bannerEyebrow}>{index === 0 ? 'MOST BOOKED' : 'POPULAR'}</Text>
+              <Text style={styles.bannerEyebrow}>{index === 0 ? tr('MOST BOOKED') : tr('POPULAR')}</Text>
               <Text numberOfLines={2} style={styles.bannerTitle}>{service.name}</Text>
               <Text style={styles.bannerPrice}>{t('startsAt')} {money(service.effective_price)}</Text>
-              <View style={styles.bannerCta}><Text style={styles.bannerCtaText}>Book now</Text><Ionicons name="arrow-forward" size={13} color={colors.primary} /></View>
+              <View style={styles.bannerCta}><Text style={styles.bannerCtaText}>{tr('Book now')}</Text><Ionicons name="arrow-forward" size={13} color={colors.primary} /></View>
             </View>
             <Image source={serviceImage(service)} contentFit={serviceImageFit(service)} transition={150} style={styles.bannerImage} />
           </Pressable>)}
@@ -146,8 +146,8 @@ export default function HomeScreen() {
       </> : null}
 
       <View style={styles.assurance}><Assurance icon="shield-checkmark-outline" label={t('verifiedPros')} /><Assurance icon="pricetag-outline" label={t('upfrontPrice')} /><Assurance icon="calendar-outline" label={t('easyBooking')} /></View>
-      <SectionTitle title="Trending Near You" action={t('seeAll')} onPress={() => goToTab('/(tabs)/trending')} />
-      {allServices.isLoading ? <ServiceCardSkeleton /> : allServices.isError ? <MessageState title="Couldn’t load services" message={allServices.error.message} actionLabel="Retry" onAction={() => void allServices.refetch()} /> : trending.map((service) => <ServiceCard key={service.id} service={service} />)}
+      <SectionTitle title={tr('Trending Near You')} action={t('seeAll')} onPress={() => goToTab('/(tabs)/trending')} />
+      {allServices.isLoading ? <ServiceCardSkeleton /> : allServices.isError ? <MessageState title={tr('Couldn’t load services')} message={allServices.error.message} actionLabel={tr('Retry')} onAction={() => void allServices.refetch()} /> : trending.map((service) => <ServiceCard key={service.id} service={service} />)}
     </>}
   </Screen>;
 }

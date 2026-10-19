@@ -5,6 +5,7 @@ import { ImageBackground, Pressable, StyleSheet, Text, View } from 'react-native
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { APPLIANCE_PHOTOS } from '@/components/category-art';
 import { onboardingStorage } from '@/lib/session';
+import { tr, useLanguage } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 const services = [
@@ -13,15 +14,16 @@ const services = [
 ] as const;
 
 export default function OnboardingScreen() {
+  const language = useLanguage((state) => state.language);
   const open = async (route: '/register' | '/login') => { await onboardingStorage.complete(); router.push(route); };
   return <ImageBackground source={require('../../assets/images/welcome-hero.jpg')} resizeMode="cover" style={styles.background}>
     <View style={styles.scrim} />
     <SafeAreaView style={styles.safe}>
-      <View style={styles.heroCopy}><Image source={require('../../assets/brand/logo.png')} contentFit="contain" style={styles.logo} /><Text style={styles.heroTitle}>Premium care for{`\n`}your <Text style={styles.heroAccent}>home.</Text></Text><View style={styles.rule} /><Text style={styles.heroBody}>Book trusted Purple Squad professionals{`\n`}when you need them.</Text></View>
-      <View style={styles.sheet}><View style={styles.grid}>{services.map(([icon, label]) => <View key={label} style={styles.service}><Image source={APPLIANCE_PHOTOS[icon]} contentFit="cover" style={styles.serviceIcon} /><Text numberOfLines={1} style={styles.serviceLabel}>{label}</Text></View>)}</View>
-        <View style={styles.trust}><Trust icon="shield-checkmark" label="Verified professionals" /><Trust icon="time" label="On-time service" /><Trust icon="star-outline" label="Trusted care" /></View>
-        <Pressable onPress={() => void open('/register')} style={styles.primary}><Text style={styles.primaryText}>Register</Text></Pressable>
-        <Pressable onPress={() => void open('/login')} style={styles.secondary}><Text style={styles.secondaryText}>Log In</Text></Pressable>
+      <View style={styles.heroCopy}><Image source={require('../../assets/brand/logo.png')} contentFit="contain" style={styles.logo} />{language === 'ta' ? <Text style={styles.heroTitle}>உங்கள் <Text style={styles.heroAccent}>வீட்டிற்கு</Text>{`\n`}சிறந்த பராமரிப்பு.</Text> : <Text style={styles.heroTitle}>Premium care for{`\n`}your <Text style={styles.heroAccent}>home.</Text></Text>}<View style={styles.rule} /><Text style={styles.heroBody}>{tr('Book trusted Purple Squad professionals when you need them.')}</Text></View>
+      <View style={styles.sheet}><View style={styles.grid}>{services.map(([icon, label]) => <View key={label} style={styles.service}><Image source={APPLIANCE_PHOTOS[icon]} contentFit="cover" style={styles.serviceIcon} /><Text numberOfLines={1} style={styles.serviceLabel}>{tr(label)}</Text></View>)}</View>
+        <View style={styles.trust}><Trust icon="shield-checkmark" label={tr('Verified professionals')} /><Trust icon="time" label={tr('On-time service')} /><Trust icon="star-outline" label={tr('Trusted care')} /></View>
+        <Pressable onPress={() => void open('/register')} style={styles.primary}><Text style={styles.primaryText}>{tr('Register')}</Text></Pressable>
+        <Pressable onPress={() => void open('/login')} style={styles.secondary}><Text style={styles.secondaryText}>{tr('Log In')}</Text></Pressable>
       </View>
     </SafeAreaView>
   </ImageBackground>;

@@ -7,7 +7,7 @@ import { money } from '@/lib/api';
 import { serviceKey } from '@/lib/catalogue';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import type { Service } from '@/types/api';
-import { useT } from '@/i18n';
+import { useT, tr } from '@/i18n';
 
 
 /** Best available picture for a service, falling back to its bundled appliance icon. */
@@ -25,8 +25,8 @@ export function ServiceCard({ service }: { service: Service }) {
     <View style={styles.content}>
       <Text numberOfLines={2} style={styles.name}>{service.name}</Text>
       <Text numberOfLines={2} style={styles.description}>{service.short_description}</Text>
-      <View style={styles.meta}><View style={styles.metaItem}><Ionicons name="shield-checkmark-outline" size={14} color={colors.success} /><Text style={styles.metaText}>{t('verified')}</Text></View><View style={styles.metaItem}><Ionicons name="checkmark-circle-outline" size={14} color={colors.primary} /><Text style={styles.metaText}>Quality assured</Text></View></View>
-      <View style={styles.bottom}><View><Text style={styles.from}>{t('startsAt')}</Text><Text style={styles.price}>{money(service.effective_price)}</Text></View><View style={styles.addButton}><Text style={styles.addText}>Book service</Text><Ionicons name="arrow-forward" size={15} color={colors.white} /></View></View>
+      <View style={styles.meta}><View style={styles.metaItem}><Ionicons name="shield-checkmark-outline" size={14} color={colors.success} /><Text style={styles.metaText}>{t('verified')}</Text></View><View style={styles.metaItem}><Ionicons name="checkmark-circle-outline" size={14} color={colors.primary} /><Text style={styles.metaText}>{tr('Quality assured')}</Text></View></View>
+      <View style={styles.bottom}><View><Text style={styles.from}>{t('startsAt')}</Text><Text style={styles.price}>{money(service.effective_price)}</Text></View><View style={styles.addButton}><Text style={styles.addText}>{tr('Book service')}</Text><Ionicons name="arrow-forward" size={15} color={colors.white} /></View></View>
     </View>
   </Pressable>;
 }

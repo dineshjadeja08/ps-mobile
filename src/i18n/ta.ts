@@ -1,0 +1,168 @@
+/**
+ * Tamil text for the app, keyed by the English text shown on screen.
+ * `{name}` placeholders are filled in by `tr(text, { name })`.
+ * Have a native speaker review before release; missing entries fall back to English.
+ */
+export const TA: Record<string, string> = {
+  // General
+  'Retry': 'மீண்டும் முயற்சி', 'Try again': 'மீண்டும் முயற்சிக்கவும்', 'Cancel': 'ரத்து செய்', 'Clear': 'அழி', 'Clear search': 'தேடலை அழி',
+  'Close search': 'தேடலை மூடு', 'Go back': 'பின் செல்', 'Loading': 'ஏற்றுகிறது', 'Loading…': 'ஏற்றுகிறது…', 'Redo': 'மீண்டும்',
+  'Tip': 'குறிப்பு', 'Total': 'மொத்தம்', 'Date': 'தேதி', 'Time': 'நேரம்', 'Service': 'சேவை', 'Services': 'சேவைகள்', 'Booking': 'முன்பதிவு',
+  'Address': 'முகவரி', 'Contact': 'தொடர்பு', 'Email': 'மின்னஞ்சல்', 'Category': 'வகை', 'Verified': 'சரிபார்க்கப்பட்டது', 'and': 'மற்றும்',
+  'Press back again to exit': 'வெளியேற மீண்டும் பின் அழுத்தவும்', 'Page not found': 'பக்கம் கிடைக்கவில்லை', 'This page is not available.': 'இந்தப் பக்கம் கிடைக்கவில்லை.',
+  'No internet connection. We’ll retry when you’re back online.': 'இணைய இணைப்பு இல்லை. இணைப்பு திரும்பியதும் மீண்டும் முயற்சிப்போம்.', 'Back online': 'மீண்டும் இணைக்கப்பட்டது',
+
+  // Onboarding, login, register, OTP
+  'Book trusted Purple Squad professionals when you need them.': 'நம்பகமான Purple Squad நிபுணர்களை தேவைப்படும்போது பதிவு செய்யுங்கள்.',
+  'AC': 'ஏசி', 'Washer': 'வாஷர்', 'Fridge': 'ஃப்ரிட்ஜ்', 'Purifier': 'சுத்திகரிப்பான்', 'TV': 'டிவி', 'Water tank': 'தண்ணீர் தொட்டி', 'Sofa': 'சோபா',
+  'Verified professionals': 'சரிபார்க்கப்பட்ட நிபுணர்கள்', 'On-time service': 'சரியான நேர சேவை', 'Trusted care': 'நம்பகமான பராமரிப்பு',
+  'Register': 'பதிவு செய்', 'Log In': 'உள்நுழை', 'Sign In': 'உள்நுழை', 'Sign in': 'உள்நுழை', 'SIGN IN': 'உள்நுழை', 'SIGN UP': 'பதிவு செய்',
+  'Welcome back! Sign in to access Purple Squad home services and manage your orders.': 'மீண்டும் வருக! Purple Squad வீட்டு சேவைகளைப் பயன்படுத்தவும் உங்கள் ஆர்டர்களை நிர்வகிக்கவும் உள்நுழையுங்கள்.',
+  'Phone Number': 'தொலைபேசி எண்', '+91  Contact Number': '+91  தொடர்பு எண்', '+91  Contact number': '+91  தொடர்பு எண்',
+  'Don’t have an account?': 'கணக்கு இல்லையா?', 'Have an account?': 'ஏற்கனவே கணக்கு உள்ளதா?',
+  'Secure sign in': 'பாதுகாப்பான உள்நுழைவு', 'We’ll send a one-time code by SMS to verify your number.': 'உங்கள் எண்ணைச் சரிபார்க்க SMS மூலம் ஒருமுறை குறியீடு அனுப்புவோம்.',
+  'By continuing, you agree to our': 'தொடர்வதன் மூலம், எங்கள்', 'Terms': 'விதிமுறைகள்', 'Privacy Policy': 'தனியுரிமைக் கொள்கை',
+  'Get Started now': 'இப்போதே தொடங்குங்கள்', 'Open your Purple Squad account': 'உங்கள் Purple Squad கணக்கைத் தொடங்குங்கள்',
+  'Name*': 'பெயர்*', 'Enter your name': 'உங்கள் பெயரை உள்ளிடவும்', 'Contact Number*': 'தொடர்பு எண்*',
+  'OTP Verification': 'OTP சரிபார்ப்பு', 'Enter the code sent to': 'அனுப்பப்பட்ட குறியீட்டை உள்ளிடவும்:', 'VERIFY': 'சரிபார்', 'Resend OTP': 'OTP மீண்டும் அனுப்பு',
+  'Resend OTP in {time}': '{time} இல் OTP மீண்டும் அனுப்பலாம்',
+  'Enter a valid 10-digit mobile number': 'சரியான 10 இலக்க மொபைல் எண்ணை உள்ளிடவும்',
+  'Your verification session ended. Go back and request a new OTP.': 'சரிபார்ப்பு நேரம் முடிந்தது. பின் சென்று புதிய OTP கேளுங்கள்.',
+  'Phone login is not available in Expo Go. Use the Purple Squad app build to sign in.': 'Expo Go இல் தொலைபேசி உள்நுழைவு இல்லை. உள்நுழைய Purple Squad செயலியைப் பயன்படுத்தவும்.',
+  'Enter a valid mobile number.': 'சரியான மொபைல் எண்ணை உள்ளிடவும்.', 'That OTP is incorrect. Please try again.': 'OTP தவறானது. மீண்டும் முயற்சிக்கவும்.',
+  'That OTP has expired. Please request a new one.': 'OTP காலாவதியானது. புதியதைக் கேளுங்கள்.', 'Too many attempts. Please wait before trying again.': 'அதிக முயற்சிகள். சிறிது நேரம் கழித்து முயற்சிக்கவும்.',
+  'SMS quota has been reached. Please try again later.': 'SMS வரம்பு எட்டப்பட்டது. பின்னர் முயற்சிக்கவும்.', 'Check your internet connection and try again.': 'இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
+  'Unable to complete phone verification.': 'தொலைபேசி சரிபார்ப்பை முடிக்க முடியவில்லை.',
+
+  // Home
+  'PURPLE SQUAD HOME CARE': 'PURPLE SQUAD வீட்டுப் பராமரிப்பு', 'Expert service,': 'நிபுணர் சேவை,', 'right at your doorstep.': 'உங்கள் வீட்டு வாசலில்.',
+  'Verified professionals · Clear pricing': 'சரிபார்க்கப்பட்ட நிபுணர்கள் · தெளிவான விலை', 'Our Services': 'எங்கள் சேவைகள்', 'Most booked services': 'அதிகம் பதிவு செய்யப்பட்ட சேவைகள்',
+  'MOST BOOKED': 'அதிகம் பதிவானது', 'POPULAR': 'பிரபலம்', 'Book now': 'இப்போது பதிவு செய்', 'Trending Near You': 'உங்கள் அருகில் பிரபலமானவை',
+  'Popular searches': 'பிரபல தேடல்கள்', 'Browse categories': 'வகைகளைப் பாருங்கள்', 'Category · see all services': 'வகை · எல்லா சேவைகளும்',
+  'Browse all services': 'எல்லா சேவைகளையும் பாருங்கள்', 'Open cart': 'கார்ட்டைத் திற', 'Pincode {pincode}': 'பின்கோடு {pincode}',
+  'AC service': 'ஏசி சேவை', 'Washing machine': 'வாஷிங் மெஷின்', 'Fridge repair': 'ஃப்ரிட்ஜ் பழுது', 'Water tank cleaning': 'தண்ணீர் தொட்டி சுத்தம்', 'Sofa repair': 'சோபா பழுது', 'Chimney': 'சிம்னி',
+
+  // Categories (appliance groups)
+  'Water Tank Cleaning': 'தண்ணீர் தொட்டி சுத்தம்', 'Sofa Repair': 'சோபா பழுது', 'Mosquito Net': 'கொசு வலை', 'AC Service': 'ஏசி சேவை',
+  'Washing Machine': 'வாஷிங் மெஷின்', 'Refrigerator': 'ஃப்ரிட்ஜ்', 'Water Purifier': 'நீர் சுத்திகரிப்பான்', 'TV Repair': 'டிவி பழுது',
+  'Geyser': 'கீசர்', 'Microwave': 'மைக்ரோவேவ்', 'Dishwasher': 'டிஷ்வாஷர்', 'CCTV': 'சிசிடிவி', 'All': 'அனைத்தும்',
+
+  // Services tab, all services, trending
+  'All services': 'எல்லா சேவைகளும்', 'Pick a category to see its services.': 'சேவைகளைப் பார்க்க ஒரு வகையைத் தேர்ந்தெடுக்கவும்.',
+  'Choose what your home needs today.': 'இன்று உங்கள் வீட்டிற்குத் தேவையானதைத் தேர்ந்தெடுக்கவும்.', 'BOOK WITH CONFIDENCE': 'நம்பிக்கையுடன் பதிவு செய்யுங்கள்',
+  'Trusted experts.': 'நம்பகமான நிபுணர்கள்.', 'Transparent prices.': 'வெளிப்படையான விலைகள்.', 'Search AC, fridge, TV…': 'ஏசி, ஃப்ரிட்ஜ், டிவி தேடுங்கள்…',
+  'Loading services…': 'சேவைகள் ஏற்றப்படுகின்றன…', '{count} services available': '{count} சேவைகள் உள்ளன', '1 service available': '1 சேவை உள்ளது',
+  'No services found': 'சேவைகள் இல்லை', 'Try another category or a shorter search.': 'வேறு வகை அல்லது சிறிய தேடலை முயற்சிக்கவும்.', 'Show all services': 'எல்லா சேவைகளையும் காட்டு',
+  'Couldn’t load services': 'சேவைகளை ஏற்ற முடியவில்லை', 'Trending near you': 'உங்கள் அருகில் பிரபலமானவை', 'The services your neighbours book the most.': 'உங்கள் அக்கம்பக்கத்தினர் அதிகம் பதிவு செய்யும் சேவைகள்.',
+  'Couldn’t load trending services': 'பிரபல சேவைகளை ஏற்ற முடியவில்லை', 'Nothing trending yet': 'இன்னும் எதுவும் இல்லை', 'Check back soon for the most popular services in your area.': 'உங்கள் பகுதியின் பிரபல சேவைகளுக்கு விரைவில் பாருங்கள்.',
+  'Book service': 'சேவையைப் பதிவு செய்', 'Quality assured': 'தர உத்தரவாதம்', '{minutes} min': '{minutes} நிமிடம்',
+
+  // Service details
+  'Service details': 'சேவை விவரங்கள்', 'Purple Squad service price': 'Purple Squad சேவை விலை', 'You save {amount}': '{amount} சேமிப்பு',
+  'Verified pro': 'சரிபார்க்கப்பட்ட நிபுணர்', 'Clear price': 'தெளிவான விலை', 'Advance due now': 'இப்போது செலுத்த வேண்டிய முன்பணம்', 'Secure booking': 'பாதுகாப்பான முன்பதிவு',
+  'About this service': 'இந்த சேவை பற்றி', 'What’s included': 'இதில் அடங்குவது', 'What’s not included': 'இதில் அடங்காதது', 'Important notes': 'முக்கியக் குறிப்புகள்',
+  'Add to cart': 'கார்ட்டில் சேர்', 'Added to cart': 'கார்ட்டில் சேர்க்கப்பட்டது', 'Book for {price}': '{price}க்கு பதிவு செய்', 'Service unavailable': 'சேவை கிடைக்கவில்லை',
+  'This service could not be found.': 'இந்த சேவை கிடைக்கவில்லை.', 'Loading service…': 'சேவை ஏற்றப்படுகிறது…', 'Service is still loading.': 'சேவை இன்னும் ஏற்றப்படுகிறது.',
+
+  // Address
+  'Choose address': 'முகவரியைத் தேர்ந்தெடுக்கவும்', 'Where should we visit?': 'நாங்கள் எங்கு வர வேண்டும்?', 'Select or add a serviceable address for {service}.': '{service}க்கான முகவரியைத் தேர்ந்தெடுக்கவும் அல்லது சேர்க்கவும்.',
+  'Continue to time slot': 'நேரத்தைத் தேர்ந்தெடுக்கத் தொடரவும்', 'SELECTED': 'தேர்ந்தெடுக்கப்பட்டது', 'ADD A NEW ADDRESS': 'புதிய முகவரியைச் சேர்க்கவும்',
+  'Use my current location': 'எனது தற்போதைய இடத்தைப் பயன்படுத்து', 'Detecting your location…': 'உங்கள் இடம் கண்டறியப்படுகிறது…', 'Auto-detect your address with GPS': 'GPS மூலம் முகவரியைத் தானாகக் கண்டறியவும்',
+  'Enter address manually': 'முகவரியை நீங்களே உள்ளிடவும்', 'Detected location': 'கண்டறியப்பட்ட இடம்', 'Add your house or flat number and check the details below.': 'உங்கள் வீடு/பிளாட் எண்ணைச் சேர்த்து கீழே உள்ள விவரங்களைச் சரிபார்க்கவும்.',
+  'Save and select address': 'முகவரியைச் சேமித்துத் தேர்ந்தெடு', 'Couldn’t load addresses': 'முகவரிகளை ஏற்ற முடியவில்லை',
+  'Label (Home, Work)': 'பெயர் (வீடு, அலுவலகம்)', 'Recipient name': 'பெறுநர் பெயர்', 'Contact phone': 'தொடர்பு எண்', 'House / flat no. and street': 'வீடு / பிளாட் எண் மற்றும் தெரு',
+  'Address line 2 (optional)': 'முகவரி வரி 2 (விருப்பம்)', 'Landmark (optional)': 'அடையாளம் (விருப்பம்)', 'Locality': 'பகுதி', 'City': 'நகரம்', 'State': 'மாநிலம்', 'Pincode': 'பின்கோடு',
+  'Enter a valid phone number': 'சரியான தொலைபேசி எண்ணை உள்ளிடவும்', 'Enter a 6-digit pincode': '6 இலக்க பின்கோடை உள்ளிடவும்',
+  'Purple Squad does not currently serve this pincode.': 'இந்த பின்கோடில் Purple Squad தற்போது சேவை வழங்கவில்லை.',
+  'Turn on location (GPS) in your phone settings, or enter the address manually.': 'தொலைபேசி அமைப்புகளில் இருப்பிடத்தை (GPS) இயக்கவும், அல்லது முகவரியை நீங்களே உள்ளிடவும்.',
+  'Location permission was not granted. You can enter the address manually.': 'இருப்பிட அனுமதி வழங்கப்படவில்லை. முகவரியை நீங்களே உள்ளிடலாம்.',
+  'We couldn’t detect your address. Please enter it manually.': 'உங்கள் முகவரியைக் கண்டறிய முடியவில்லை. நீங்களே உள்ளிடவும்.',
+  'We couldn’t detect your location. Please enter the address manually.': 'உங்கள் இடத்தைக் கண்டறிய முடியவில்லை. முகவரியை நீங்களே உள்ளிடவும்.',
+
+  // Slots
+  'Choose a time': 'நேரத்தைத் தேர்ந்தெடுக்கவும்', 'Select Date & Slot': 'தேதி மற்றும் நேரத்தைத் தேர்ந்தெடுக்கவும்', 'Pick a convenient date and time for our expert to visit you.': 'எங்கள் நிபுணர் வர வசதியான தேதி மற்றும் நேரத்தைத் தேர்ந்தெடுக்கவும்.',
+  'Continue to Payment': 'கட்டணத்திற்குத் தொடரவும்', 'Selected Service Address': 'தேர்ந்தெடுத்த சேவை முகவரி', 'Selected Date': 'தேர்ந்தெடுத்த தேதி', 'Selected Time': 'தேர்ந்தெடுத்த நேரம்',
+  'Available Time Slots': 'கிடைக்கும் நேரங்கள்', 'Choose a time that works best for you.': 'உங்களுக்கு ஏற்ற நேரத்தைத் தேர்ந்தெடுக்கவும்.', 'Checking live availability…': 'கிடைக்கும் நேரங்களைச் சரிபார்க்கிறது…',
+  'Couldn’t load slots': 'நேரங்களை ஏற்ற முடியவில்லை', 'No slots on this date': 'இந்தத் தேதியில் நேரம் இல்லை', 'Choose another day. Availability can change as bookings are confirmed.': 'வேறு நாளைத் தேர்ந்தெடுக்கவும். முன்பதிவுகளுக்கு ஏற்ப நேரங்கள் மாறலாம்.',
+  'Morning': 'காலை', 'Afternoon': 'மதியம்', 'Evening': 'மாலை', 'Available': 'கிடைக்கிறது', 'Full': 'நிரம்பியது', 'Only {count} left': '{count} மட்டுமே உள்ளது', '{count} available': '{count} உள்ளன',
+  'SUN': 'ஞா', 'MON': 'தி', 'TUE': 'செ', 'WED': 'பு', 'THU': 'வி', 'FRI': 'வெ', 'SAT': 'ச',
+
+  // Review & payment
+  'Review booking': 'முன்பதிவைச் சரிபார்க்கவும்', 'Review & Pay': 'சரிபார்த்து செலுத்தவும்', 'Almost there! Check your details before paying.': 'கிட்டத்தட்ட முடிந்தது! செலுத்தும் முன் விவரங்களைச் சரிபார்க்கவும்.',
+  'Pay Securely · {amount}': 'பாதுகாப்பாகச் செலுத்து · {amount}', 'Selected Date & Slot': 'தேர்ந்தெடுத்த தேதி மற்றும் நேரம்', 'Services & Charges': 'சேவைகள் மற்றும் கட்டணங்கள்',
+  'Service total': 'சேவை மொத்தம்', 'Describe the problem (optional)': 'பிரச்சனையை விவரிக்கவும் (விருப்பம்)', 'For example: AC is not cooling': 'உதாரணம்: ஏசி குளிரவில்லை',
+  'Notes for the technician (optional)': 'தொழில்நுட்ப வல்லுநருக்கான குறிப்புகள் (விருப்பம்)', 'Parking, gate instructions, preferred contact…': 'பார்க்கிங், கேட் வழிமுறைகள், தொடர்பு விருப்பம்…',
+  'Pay only the advance now': 'இப்போது முன்பணம் மட்டும் செலுத்தவும்', 'The remaining balance is paid after your service is completed.': 'மீதித் தொகை சேவை முடிந்த பிறகு செலுத்தப்படும்.',
+  'Secure payment': 'பாதுகாப்பான கட்டணம்', 'Pay booking advance': 'முன்பதிவு முன்பணம் செலுத்துக', 'Pay the advance to confirm your booking slot.': 'உங்கள் நேரத்தை உறுதிப்படுத்த முன்பணம் செலுத்தவும்.',
+  '100% secure payment': '100% பாதுகாப்பான கட்டணம்', 'Powered by Razorpay · UPI, cards, net banking and wallets': 'Razorpay மூலம் · UPI, கார்டுகள், நெட் பேங்கிங் மற்றும் வாலெட்கள்',
+  'Balance after advance': 'முன்பணத்திற்குப் பின் மீதி', 'Pay {amount}': '{amount} செலுத்து', 'Loading secure payment…': 'பாதுகாப்பான கட்டணம் ஏற்றப்படுகிறது…',
+  'Nothing to pay right now': 'இப்போது செலுத்த எதுவும் இல்லை', 'Check My Bookings before trying again.': 'மீண்டும் முயற்சிக்கும் முன் என் முன்பதிவுகளைச் சரிபார்க்கவும்.',
+  'Confirming your payment with the bank. This usually takes a few seconds.': 'வங்கியுடன் உங்கள் கட்டணத்தை உறுதிப்படுத்துகிறோம். இது சில வினாடிகள் ஆகும்.',
+  'Payment was cancelled. Your booking remains unpaid.': 'கட்டணம் ரத்து செய்யப்பட்டது. உங்கள் முன்பதிவு இன்னும் செலுத்தப்படவில்லை.',
+  'We couldn’t confirm your payment yet. If money was deducted, please don’t pay again — check My Bookings in a minute.': 'உங்கள் கட்டணத்தை இன்னும் உறுதிப்படுத்த முடியவில்லை. பணம் கழிக்கப்பட்டிருந்தால் மீண்டும் செலுத்த வேண்டாம் — ஒரு நிமிடத்தில் என் முன்பதிவுகளைப் பாருங்கள்.',
+  'Payment checkout is not configured. Please contact support.': 'கட்டண வசதி அமைக்கப்படவில்லை. ஆதரவைத் தொடர்பு கொள்ளவும்.',
+  'Payments are only available in the Purple Squad mobile app.': 'கட்டணங்கள் Purple Squad மொபைல் செயலியில் மட்டுமே.',
+  'Booking: {booking} · Payment: {payment}': 'முன்பதிவு: {booking} · கட்டணம்: {payment}', 'View booking': 'முன்பதிவைப் பார்',
+
+  // Booking success, list, details, reschedule
+  'Booking confirmed': 'முன்பதிவு உறுதி செய்யப்பட்டது', 'Payment received. We’ll assign a verified technician and keep you updated.': 'கட்டணம் பெறப்பட்டது. சரிபார்க்கப்பட்ட தொழில்நுட்ப வல்லுநரை நியமித்து உங்களுக்குத் தெரிவிப்போம்.',
+  'Advance paid: {amount}': 'செலுத்திய முன்பணம்: {amount}', 'Back to home': 'முகப்புக்குத் திரும்பு', 'Open bookings': 'முன்பதிவுகளைத் திற', 'Couldn’t confirm booking': 'முன்பதிவை உறுதிப்படுத்த முடியவில்லை', 'Please check My Bookings.': 'என் முன்பதிவுகளைச் சரிபார்க்கவும்.',
+  'Your bookings': 'உங்கள் முன்பதிவுகள்', 'Track your upcoming and past services.': 'வரவிருக்கும் மற்றும் முடிந்த சேவைகளைப் பாருங்கள்.', 'Sign in to see upcoming visits, status updates and receipts.': 'வருகைகள், நிலை மற்றும் ரசீதுகளைப் பார்க்க உள்நுழையவும்.',
+  'Couldn’t load bookings': 'முன்பதிவுகளை ஏற்ற முடியவில்லை', 'No bookings yet': 'இன்னும் முன்பதிவுகள் இல்லை', 'Choose a service and your preferred time to create your first booking.': 'உங்கள் முதல் முன்பதிவுக்கு ஒரு சேவையையும் நேரத்தையும் தேர்ந்தெடுக்கவும்.',
+  'Browse services': 'சேவைகளைப் பாருங்கள்', 'Booking details': 'முன்பதிவு விவரங்கள்', 'Loading booking…': 'முன்பதிவு ஏற்றப்படுகிறது…', 'Couldn’t load booking': 'முன்பதிவை ஏற்ற முடியவில்லை', 'Booking not found.': 'முன்பதிவு கிடைக்கவில்லை.',
+  'Payment: {status}': 'கட்டணம்: {status}', 'Advance paid': 'செலுத்திய முன்பணம்', 'Balance due': 'செலுத்த வேண்டிய மீதி', 'Pay advance': 'முன்பணம் செலுத்து',
+  'Balance payment': 'மீதித் தொகை', 'The remaining balance is collected after your service is completed.': 'மீதித் தொகை சேவை முடிந்த பிறகு வசூலிக்கப்படும்.',
+  'Technician assigned': 'தொழில்நுட்ப வல்லுநர் நியமிக்கப்பட்டார்', 'A verified technician has been assigned to your booking. Call us if you need to reach them.': 'உங்கள் முன்பதிவுக்கு சரிபார்க்கப்பட்ட வல்லுநர் நியமிக்கப்பட்டுள்ளார். அவரைத் தொடர்பு கொள்ள எங்களை அழைக்கவும்.',
+  'Call support': 'ஆதரவை அழை', 'Reschedule booking': 'முன்பதிவை மாற்றியமை', 'Cancel booking': 'முன்பதிவை ரத்து செய்', 'Keep booking': 'முன்பதிவை வைத்திரு',
+  'Cancel this booking?': 'இந்த முன்பதிவை ரத்து செய்யவா?', 'Any refund will follow our cancellation policy.': 'எந்த பணத்திருப்பமும் எங்கள் ரத்து கொள்கைப்படி இருக்கும்.',
+  'Rate your service': 'உங்கள் சேவையை மதிப்பிடுங்கள்', 'Tell us what went well': 'நன்றாக இருந்ததைச் சொல்லுங்கள்', 'Submit review': 'மதிப்பாய்வைச் சமர்ப்பி', 'Thank you. Your review was submitted.': 'நன்றி. உங்கள் மதிப்பாய்வு சமர்ப்பிக்கப்பட்டது.',
+  'Reschedule': 'மாற்றியமை', 'Pick a new date and time that works for you.': 'உங்களுக்கு ஏற்ற புதிய தேதி மற்றும் நேரத்தைத் தேர்ந்தெடுக்கவும்.', 'Confirm new time': 'புதிய நேரத்தை உறுதிப்படுத்து',
+  'Checking available slots…': 'கிடைக்கும் நேரங்களைச் சரிபார்க்கிறது…', 'No slots available': 'நேரங்கள் இல்லை', 'Try another date.': 'வேறு தேதியை முயற்சிக்கவும்.',
+  'Awaiting payment': 'கட்டணத்திற்காகக் காத்திருக்கிறது', 'Payment failed': 'கட்டணம் தோல்வியடைந்தது', 'Confirmed': 'உறுதி செய்யப்பட்டது', 'Technician on the way': 'வல்லுநர் வருகிறார்',
+  'In progress': 'நடைபெறுகிறது', 'Completed': 'முடிந்தது', 'Closed': 'மூடப்பட்டது', 'Cancelled': 'ரத்து செய்யப்பட்டது', 'Refund in progress': 'பணத்திருப்பம் நடைபெறுகிறது', 'Refunded': 'பணம் திருப்பித் தரப்பட்டது',
+  'Not paid': 'செலுத்தப்படவில்லை', 'Fully paid': 'முழுமையாகச் செலுத்தப்பட்டது',
+
+  // Cart
+  'Your cart': 'உங்கள் கார்ட்', 'My Cart': 'என் கார்ட்', 'Review your services and choose an address and time.': 'உங்கள் சேவைகளைச் சரிபார்த்து முகவரி மற்றும் நேரத்தைத் தேர்ந்தெடுக்கவும்.',
+  'Loading your cart…': 'உங்கள் கார்ட் ஏற்றப்படுகிறது…', 'Couldn’t load your cart': 'கார்ட்டை ஏற்ற முடியவில்லை', 'Your cart is empty': 'உங்கள் கார்ட் காலியாக உள்ளது',
+  'Save a service here and return when you are ready to schedule it.': 'ஒரு சேவையை இங்கே சேமித்து, தயாரானதும் நேரத்தைத் தேர்ந்தெடுக்கவும்.', 'Currently unavailable': 'தற்போது கிடைக்கவில்லை',
+  'Choose address & time': 'முகவரி & நேரம் தேர்ந்தெடு', 'Advance due at booking': 'முன்பதிவின் போது முன்பணம்', 'Add another service': 'மற்றொரு சேவையைச் சேர்',
+  'Each service needs its own live time slot. Select an item above to complete its booking safely.': 'ஒவ்வொரு சேவைக்கும் தனி நேரம் தேவை. முன்பதிவை முடிக்க மேலே உள்ள ஒன்றைத் தேர்ந்தெடுக்கவும்.',
+  '{price} · Advance {advance}': '{price} · முன்பணம் {advance}',
+
+  // Location
+  'Search Location': 'இடத்தைத் தேடு', 'Area, street or 6-digit pincode': 'பகுதி, தெரு அல்லது 6 இலக்க பின்கோடு', 'Using GPS': 'GPS பயன்படுத்தி',
+  'Use pincode {pincode}': 'பின்கோடு {pincode} பயன்படுத்து', 'Check if we serve this area': 'இந்தப் பகுதியில் சேவை உள்ளதா எனப் பார்க்கவும்', 'Current location': 'தற்போதைய இடம்',
+  'Saved addresses': 'சேமித்த முகவரிகள்', 'Search results': 'தேடல் முடிவுகள்',
+  'Search isn’t available right now. Type your 6-digit pincode or use your current location.': 'தேடல் இப்போது கிடைக்கவில்லை. 6 இலக்க பின்கோடை உள்ளிடவும் அல்லது தற்போதைய இடத்தைப் பயன்படுத்தவும்.',
+  'No places found for “{term}”. Try a nearby area or your pincode.': '“{term}” க்கு இடங்கள் இல்லை. அருகிலுள்ள பகுதி அல்லது பின்கோடை முயற்சிக்கவும்.',
+  'Turn on location (GPS) in your phone settings, or search for your area.': 'தொலைபேசி அமைப்புகளில் இருப்பிடத்தை (GPS) இயக்கவும், அல்லது உங்கள் பகுதியைத் தேடுங்கள்.',
+  'Location permission was not granted. Search for your area or type your pincode instead.': 'இருப்பிட அனுமதி வழங்கப்படவில்லை. உங்கள் பகுதியைத் தேடுங்கள் அல்லது பின்கோடை உள்ளிடவும்.',
+  'We couldn’t get your current location. Search for your area or type your pincode.': 'உங்கள் தற்போதைய இடத்தைப் பெற முடியவில்லை. பகுதியைத் தேடுங்கள் அல்லது பின்கோடை உள்ளிடவும்.',
+  'We couldn’t find a pincode for that place. Type your 6-digit pincode instead.': 'அந்த இடத்திற்கு பின்கோடு கிடைக்கவில்லை. 6 இலக்க பின்கோடை உள்ளிடவும்.',
+  'Couldn’t check this location. Please try again.': 'இந்த இடத்தைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
+  'Service Availability': 'சேவை கிடைக்கும் தன்மை', 'We’re not available at this location yet': 'இந்த இடத்தில் நாங்கள் இன்னும் சேவை வழங்கவில்லை',
+  'Pincode {pincode} is outside our current service network.': 'பின்கோடு {pincode} எங்கள் தற்போதைய சேவைப் பகுதிக்கு வெளியே உள்ளது.', 'This location is outside our current service network.': 'இந்த இடம் எங்கள் தற்போதைய சேவைப் பகுதிக்கு வெளியே உள்ளது.',
+  'Cities we currently serve': 'நாங்கள் தற்போது சேவை செய்யும் நகரங்கள்', 'Choose a listed city or search another location.': 'பட்டியலிலுள்ள நகரத்தைத் தேர்ந்தெடுக்கவும் அல்லது வேறு இடத்தைத் தேடுங்கள்.',
+  'Couldn’t load service areas': 'சேவைப் பகுதிகளை ஏற்ற முடியவில்லை', 'Choose another location': 'வேறு இடத்தைத் தேர்ந்தெடு',
+
+  // Account, profile, addresses, support, FAQs, legal
+  'Account': 'கணக்கு', 'Sign in to manage your Purple Squad account.': 'உங்கள் Purple Squad கணக்கை நிர்வகிக்க உள்நுழையவும்.', 'Purple Squad customer': 'Purple Squad வாடிக்கையாளர்',
+  'Your profile': 'உங்கள் சுயவிவரம்', 'Frequently asked questions': 'அடிக்கடி கேட்கப்படும் கேள்விகள்', 'Legal & information': 'சட்டம் & தகவல்', 'About us': 'எங்களைப் பற்றி',
+  'Privacy policy': 'தனியுரிமைக் கொள்கை', 'Terms and conditions': 'விதிமுறைகள் மற்றும் நிபந்தனைகள்', 'Cancellation and refund policy': 'ரத்து மற்றும் பணத்திருப்பக் கொள்கை', 'Delete account': 'கணக்கை நீக்கு',
+  'Language': 'மொழி', 'Edit profile': 'சுயவிவரத்தைத் திருத்து', 'Keep your service contact information up to date.': 'உங்கள் தொடர்பு விவரங்களைப் புதுப்பித்து வைத்திருங்கள்.',
+  'Display name': 'காட்சிப் பெயர்', 'First name': 'முதல் பெயர்', 'Last name': 'கடைசிப் பெயர்', 'Alternate phone': 'மாற்று தொலைபேசி', 'Save changes': 'மாற்றங்களைச் சேமி', 'Profile updated.': 'சுயவிவரம் புதுப்பிக்கப்பட்டது.',
+  'Saved addresses ': 'சேமித்த முகவரிகள்', 'Addresses are also selectable when you book a service.': 'சேவையைப் பதிவு செய்யும்போதும் இந்த முகவரிகளைத் தேர்ந்தெடுக்கலாம்.', 'DEFAULT': 'இயல்புநிலை',
+  'No saved addresses': 'சேமித்த முகவரிகள் இல்லை', 'Choose a service to add and validate your first service address.': 'உங்கள் முதல் முகவரியைச் சேர்க்க ஒரு சேவையைத் தேர்ந்தெடுக்கவும்.', 'Delete this address?': 'இந்த முகவரியை நீக்கவா?', 'Delete': 'நீக்கு',
+  'Help & support': 'உதவி & ஆதரவு', 'How can we help?': 'நாங்கள் எப்படி உதவலாம்?', 'Support before and after your service.': 'சேவைக்கு முன்னும் பின்னும் ஆதரவு.', 'Call Purple Squad': 'Purple Squad ஐ அழையுங்கள்',
+  'Speak with our support team at +91 76760 76361.': '+91 76760 76361 இல் எங்கள் ஆதரவுக் குழுவுடன் பேசுங்கள்.', 'Call now': 'இப்போது அழை', 'WhatsApp support': 'வாட்ஸ்அப் ஆதரவு',
+  'Share your booking number for faster help. Avoid sending OTPs or payment credentials.': 'விரைவான உதவிக்கு முன்பதிவு எண்ணைப் பகிருங்கள். OTP அல்லது கட்டண விவரங்களை அனுப்ப வேண்டாம்.', 'Open WhatsApp': 'வாட்ஸ்அப்பைத் திற',
+  'Keep your booking number handy so we can help you faster.': 'விரைவாக உதவ உங்கள் முன்பதிவு எண்ணைத் தயாராக வைத்திருங்கள்.', 'Contact support and we’ll help you directly.': 'ஆதரவைத் தொடர்பு கொள்ளுங்கள், நாங்கள் நேரடியாக உதவுவோம்.',
+  'FAQs': 'கேள்விகள்', 'Answers managed by Purple Squad support.': 'Purple Squad ஆதரவுக் குழுவின் பதில்கள்.', 'Couldn’t load FAQs': 'கேள்விகளை ஏற்ற முடியவில்லை', 'No FAQs published': 'கேள்விகள் எதுவும் இல்லை',
+  'Ask us to permanently delete your Purple Squad account and personal data.': 'உங்கள் Purple Squad கணக்கு மற்றும் தனிப்பட்ட தரவை நிரந்தரமாக நீக்கக் கோருங்கள்.',
+  'Your profile, saved addresses and login will be deleted.': 'உங்கள் சுயவிவரம், சேமித்த முகவரிகள் மற்றும் உள்நுழைவு நீக்கப்படும்.', 'Upcoming bookings will be cancelled. Refunds follow our Cancellation and Refund Policy.': 'வரவிருக்கும் முன்பதிவுகள் ரத்து செய்யப்படும். பணத்திருப்பம் எங்கள் கொள்கைப்படி.',
+  'Invoices and payment records may be kept for the period required by tax and accounting law.': 'வரி மற்றும் கணக்கியல் சட்டப்படி தேவையான காலம் வரை ரசீதுகள் வைக்கப்படலாம்.', 'We confirm and complete deletion requests within 30 days.': 'நீக்கக் கோரிக்கைகளை 30 நாட்களுக்குள் உறுதிசெய்து முடிப்போம்.',
+  'Your request will be sent from your registered number {phone} so we can verify it.': 'சரிபார்க்க உங்கள் பதிவு எண் {phone} இலிருந்து கோரிக்கை அனுப்பப்படும்.', 'Request deletion by email': 'மின்னஞ்சல் மூலம் நீக்கக் கோரு', 'Request deletion on WhatsApp': 'வாட்ஸ்அப்பில் நீக்கக் கோரு',
+  'Effective {effective} · Last updated {updated}': 'நடைமுறை {effective} · கடைசியாகப் புதுப்பித்தது {updated}', 'This document is available in English.': 'இந்த ஆவணம் ஆங்கிலத்தில் கிடைக்கிறது.',
+  'Sign out': 'வெளியேறு',
+};

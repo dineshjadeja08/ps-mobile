@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View, type DimensionValue } from 'react-native';
+import { tr } from '@/i18n';
 import { colors, radius, spacing } from '@/theme/tokens';
 
 /** Pulsing placeholder block shown while content loads. */
@@ -18,7 +19,7 @@ export function Skeleton({ width = '100%', height, borderRadius = radius.small }
 
 /** Placeholder shaped like ServiceCard. */
 export function ServiceCardSkeleton({ count = 2 }: { count?: number }) {
-  return <>{Array.from({ length: count }, (_, index) => <View key={index} accessibilityLabel="Loading" style={styles.card}>
+  return <>{Array.from({ length: count }, (_, index) => <View key={index} accessibilityLabel={tr('Loading')} style={styles.card}>
     <Skeleton height={170} borderRadius={0} />
     <View style={styles.body}><Skeleton width="70%" height={20} /><Skeleton width="90%" height={14} /><View style={styles.row}><Skeleton width={90} height={22} /><Skeleton width={122} height={42} borderRadius={radius.pill} /></View></View>
   </View>)}</>;
@@ -26,7 +27,7 @@ export function ServiceCardSkeleton({ count = 2 }: { count?: number }) {
 
 /** Placeholder for simple list rows such as bookings. */
 export function RowSkeleton({ count = 3 }: { count?: number }) {
-  return <>{Array.from({ length: count }, (_, index) => <View key={index} accessibilityLabel="Loading" style={[styles.card, styles.body]}><Skeleton width="60%" height={18} /><Skeleton width="40%" height={13} /><Skeleton width="80%" height={13} /></View>)}</>;
+  return <>{Array.from({ length: count }, (_, index) => <View key={index} accessibilityLabel={tr('Loading')} style={[styles.card, styles.body]}><Skeleton width="60%" height={18} /><Skeleton width="40%" height={13} /><Skeleton width="80%" height={13} /></View>)}</>;
 }
 
 const styles = StyleSheet.create({

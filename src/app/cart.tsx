@@ -9,6 +9,7 @@ import { api, money } from '@/lib/api';
 import { useAuth } from '@/stores/auth';
 import { useBookingDraft } from '@/stores/booking';
 import { goToTab } from '@/lib/navigation';
+import { tr } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import type { Cart } from '@/types/api';
 
@@ -21,15 +22,15 @@ export default function CartScreen() {
   const choose = useMutation({ mutationFn: api.catalogue.service, onSuccess: (service) => { setService(service); router.push('/book/address'); } });
   if (!user) return <Redirect href={{ pathname: '/login', params: { returnTo: '/cart' } }} />;
   const data = cart.data;
-  return <Screen title="My Cart" subtitle="Review your services and choose an address and time." refreshing={cart.isRefetching} onRefresh={() => void cart.refetch()}>
-    {cart.isLoading ? <LoadingState label="Loading your cart…" /> : cart.isError ? <MessageState title="Couldn’t load your cart" message={cart.error.message} actionLabel="Retry" onAction={() => void cart.refetch()} /> : !data?.items.length ? <MessageState title="Your cart is empty" message="Save a service here and return when you are ready to schedule it." actionLabel="Browse services" onAction={() => goToTab('/(tabs)/categories')} /> : <>
+  return <Screen title={tr('My Cart')} subtitle={tr('Review your services and choose an address and time.')} refreshing={cart.isRefetching} onRefresh={() => void cart.refetch()}>
+    {cart.isLoading ? <LoadingState label={tr('Loading your cart…')} /> : cart.isError ? <MessageState title={tr('Couldn’t load your cart')} message={cart.error.message} actionLabel={tr('Retry')} onAction={() => void cart.refetch()} /> : !data?.items.length ? <MessageState title={tr('Your cart is empty')} message={tr('Save a service here and return when you are ready to schedule it.')} actionLabel={tr('Browse services')} onAction={() => goToTab('/(tabs)/categories')} /> : <>
       {data.items.map((item) => <View key={item.id} style={styles.item}>
-        <View style={styles.itemTop}><View style={styles.serviceIcon}><Ionicons name="construct-outline" size={22} color={colors.primary} /></View><View style={styles.itemCopy}><Text style={styles.itemName}>{item.name}</Text><Text style={styles.itemPrice}>{money(item.price)} · Advance {money(item.advance)}</Text>{!item.available ? <Text style={styles.unavailable}>Currently unavailable</Text> : null}</View><Pressable accessibilityLabel={`Remove ${item.name}`} onPress={() => remove.mutate(item.id)} hitSlop={10}><Ionicons name="trash-outline" size={20} color={colors.danger} /></Pressable></View>
-        <View style={styles.itemBottom}><View style={styles.stepper}><Pressable disabled={item.quantity <= 1 || quantity.isPending} onPress={() => quantity.mutate({ id: item.id, value: item.quantity - 1 })} style={styles.step}><Ionicons name="remove" size={18} color={colors.primary} /></Pressable><Text style={styles.quantity}>{item.quantity}</Text><Pressable disabled={item.quantity >= 20 || quantity.isPending} onPress={() => quantity.mutate({ id: item.id, value: item.quantity + 1 })} style={styles.step}><Ionicons name="add" size={18} color={colors.primary} /></Pressable></View><Pressable disabled={!item.available || choose.isPending} onPress={() => choose.mutate(item.slug)} style={styles.schedule}><Text style={styles.scheduleText}>Choose address & time</Text><Ionicons name="chevron-forward" size={15} color={colors.white} /></Pressable></View>
+        <View style={styles.itemTop}><View style={styles.serviceIcon}><Ionicons name="construct-outline" size={22} color={colors.primary} /></View><View style={styles.itemCopy}><Text style={styles.itemName}>{item.name}</Text><Text style={styles.itemPrice}>{tr('{price} · Advance {advance}', { price: money(item.price), advance: money(item.advance) })}</Text>{!item.available ? <Text style={styles.unavailable}>{tr('Currently unavailable')}</Text> : null}</View><Pressable accessibilityLabel={`Remove ${item.name}`} onPress={() => remove.mutate(item.id)} hitSlop={10}><Ionicons name="trash-outline" size={20} color={colors.danger} /></Pressable></View>
+        <View style={styles.itemBottom}><View style={styles.stepper}><Pressable disabled={item.quantity <= 1 || quantity.isPending} onPress={() => quantity.mutate({ id: item.id, value: item.quantity - 1 })} style={styles.step}><Ionicons name="remove" size={18} color={colors.primary} /></Pressable><Text style={styles.quantity}>{item.quantity}</Text><Pressable disabled={item.quantity >= 20 || quantity.isPending} onPress={() => quantity.mutate({ id: item.id, value: item.quantity + 1 })} style={styles.step}><Ionicons name="add" size={18} color={colors.primary} /></Pressable></View><Pressable disabled={!item.available || choose.isPending} onPress={() => choose.mutate(item.slug)} style={styles.schedule}><Text style={styles.scheduleText}>{tr('Choose address & time')}</Text><Ionicons name="chevron-forward" size={15} color={colors.white} /></Pressable></View>
       </View>)}
-      <View style={styles.total}><Row label="Service total" value={money(data.total)} /><Row label="Advance due at booking" value={money(data.advance_total)} strong /></View>
-      <Text style={styles.note}>Each service needs its own live time slot. Select an item above to complete its booking safely.</Text>
-      <Button variant="secondary" onPress={() => router.push('/(tabs)/categories')}>Add another service</Button>
+      <View style={styles.total}><Row label={tr('Service total')} value={money(data.total)} /><Row label={tr('Advance due at booking')} value={money(data.advance_total)} strong /></View>
+      <Text style={styles.note}>{tr('Each service needs its own live time slot. Select an item above to complete its booking safely.')}</Text>
+      <Button variant="secondary" onPress={() => router.push('/(tabs)/categories')}>{tr('Add another service')}</Button>
     </>}
   </Screen>;
 }

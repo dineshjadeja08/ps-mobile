@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import { TA } from '@/i18n/ta';
 
 export type Language = 'en' | 'ta';
 const STORAGE_KEY = 'purple-squad-language-v1';
-export const TAMIL_ENABLED = false;
+export const TAMIL_ENABLED = true;
 
 const en = {
   home: 'Home', trending: 'Trending', services: 'Services', bookings: 'Bookings', orders: 'Orders', profile: 'Profile',
@@ -31,7 +32,7 @@ type LanguageState = { language: Language; ready: boolean; hydrate: () => Promis
 
 export const useLanguage = create<LanguageState>((set) => ({
   language: 'en', ready: false,
-  // Tamil is switched off until every screen is translated; set TAMIL_ENABLED to bring the option back.
+  // Set TAMIL_ENABLED to false to hide the Tamil option again.
   hydrate: async () => { const saved = TAMIL_ENABLED ? await AsyncStorage.getItem(STORAGE_KEY) : null; set({ language: saved === 'ta' ? 'ta' : 'en', ready: true }); },
   setLanguage: async (language) => { await AsyncStorage.setItem(STORAGE_KEY, language); set({ language }); },
 }));
@@ -39,4 +40,16 @@ export const useLanguage = create<LanguageState>((set) => ({
 export function useT() {
   const language = useLanguage((state) => state.language);
   return (key: TranslationKey) => dictionaries[language][key];
+}
+
+/**
+ * Translate on-screen English text to the current language. `{name}` placeholders are
+ * replaced from `vars`. The root layout remounts the app when the language changes, so
+ * plain calls (outside React state) stay in sync.
+ */
+export function tr(text: string, vars?: Record<string, string | number>) {
+  const language = useLanguage.getState().language;
+  let value = language === 'ta' ? (TA[text] ?? text) : text;
+  if (vars) for (const [key, replacement] of Object.entries(vars)) value = value.split(`{${key}}`).join(String(replacement));
+  return value;
 }

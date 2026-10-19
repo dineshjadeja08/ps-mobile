@@ -7,17 +7,18 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
 import { GROUP_LABELS, groupsIn } from '@/lib/catalogue';
 import { goToTab } from '@/lib/navigation';
+import { tr } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 /** Every service category as an icon grid, like the website's services menu. Tapping one lists its services. */
 export default function AllServicesScreen() {
   const services = useQuery({ queryKey: ['services', ''], queryFn: () => api.catalogue.services({ page_size: 100 }) });
-  return <Screen title="All services" subtitle="Pick a category to see its services." refreshing={services.isRefetching} onRefresh={() => void services.refetch()}>
-    {services.isError ? <MessageState title="Couldn’t load services" message={services.error.message} actionLabel="Retry" onAction={() => void services.refetch()} /> : <View style={styles.grid}>
+  return <Screen title={tr('All services')} subtitle={tr('Pick a category to see its services.')} refreshing={services.isRefetching} onRefresh={() => void services.refetch()}>
+    {services.isError ? <MessageState title={tr('Couldn’t load services')} message={services.error.message} actionLabel={tr('Retry')} onAction={() => void services.refetch()} /> : <View style={styles.grid}>
       {services.isLoading ? Array.from({ length: 12 }, (_, index) => <View key={index} style={styles.tile}><Skeleton width={84} height={78} borderRadius={18} /><Skeleton width={64} height={12} /></View>)
         : groupsIn(services.data?.results ?? []).map((key) => <Pressable key={key} accessibilityRole="button" onPress={() => goToTab({ pathname: '/(tabs)/categories', params: { group: key } })} style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
           <ApplianceArt appliance={key} size={34} style={styles.art} />
-          <Text numberOfLines={2} style={styles.name}>{GROUP_LABELS[key]}</Text>
+          <Text numberOfLines={2} style={styles.name}>{tr(GROUP_LABELS[key])}</Text>
         </Pressable>)}
     </View>}
   </Screen>;

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { BUSINESS } from '@/content/legal';
 import { useAuth } from '@/stores/auth';
+import { tr } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 /** In-app account deletion request (required by Google Play for apps with sign-up). */
@@ -15,16 +16,16 @@ export default function DeleteAccountScreen() {
   const message = `Please delete my Purple Squad account and personal data.\n\nName: ${name}\nRegistered mobile: ${user.phone_number}\n\nI understand that bookings in progress will be cancelled and some records may be kept where the law requires.`;
   const email = () => void Linking.openURL(`mailto:${BUSINESS.email}?subject=${encodeURIComponent('Account deletion request')}&body=${encodeURIComponent(message)}`);
   const whatsapp = () => void Linking.openURL(`https://wa.me/917676076361?text=${encodeURIComponent(message)}`);
-  return <Screen title="Delete account" subtitle="Ask us to permanently delete your Purple Squad account and personal data.">
+  return <Screen title={tr('Delete account')} subtitle={tr('Ask us to permanently delete your Purple Squad account and personal data.')}>
     <View style={styles.card}>
       <Row icon="person-remove-outline" text="Your profile, saved addresses and login will be deleted." />
       <Row icon="calendar-outline" text="Upcoming bookings will be cancelled. Refunds follow our Cancellation and Refund Policy." />
       <Row icon="document-text-outline" text="Invoices and payment records may be kept for the period required by tax and accounting law." />
       <Row icon="time-outline" text="We confirm and complete deletion requests within 30 days." />
     </View>
-    <Text style={styles.note}>Your request will be sent from your registered number {user.phone_number} so we can verify it.</Text>
-    <Button variant="danger" onPress={email}>Request deletion by email</Button>
-    <Button variant="secondary" onPress={whatsapp}>Request deletion on WhatsApp</Button>
+    <Text style={styles.note}>{tr('Your request will be sent from your registered number {phone} so we can verify it.', { phone: user.phone_number })}</Text>
+    <Button variant="danger" onPress={email}>{tr('Request deletion by email')}</Button>
+    <Button variant="secondary" onPress={whatsapp}>{tr('Request deletion on WhatsApp')}</Button>
   </Screen>;
 }
 

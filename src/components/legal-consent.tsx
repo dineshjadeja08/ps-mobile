@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text } from 'react-native';
+import { tr } from '@/i18n';
 import { colors, typography } from '@/theme/tokens';
 
 /** "By continuing you agree to…" line with links to the in-app Terms and Privacy Policy. */
 export function LegalConsent() {
-  return <Text style={styles.text}>By continuing, you agree to our <Text style={styles.link} onPress={() => router.push('/legal/terms')}>Terms</Text> and <Text style={styles.link} onPress={() => router.push('/legal/privacy')}>Privacy Policy</Text>.</Text>;
+  return <Text style={styles.text}>{tr('By continuing, you agree to our')} <Text style={styles.link} onPress={() => router.push('/legal/terms')}>{tr('Terms')}</Text> {tr('and')} <Text style={styles.link} onPress={() => router.push('/legal/privacy')}>{tr('Privacy Policy')}</Text>.</Text>;
 }
 
 const styles = StyleSheet.create({

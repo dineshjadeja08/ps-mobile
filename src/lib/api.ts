@@ -1,4 +1,4 @@
-import { applianceFor, offeredRank, serviceKey } from '@/lib/catalogue';
+import { applianceFor, isVisibleInApp, offeredRank, serviceKey } from '@/lib/catalogue';
 import { sessionStorage } from '@/lib/session';
 import type { Address, AddressInput, AddressSuggestion, ApiErrorBody, AuthResponse, Booking, Cart, FAQ, NormalizedLocation, OtpSendResponse, Paginated, PaymentOrder, ProfileUpdate, PublicServiceArea, Service, ServiceAreaCheck, ServiceCategory, TimeSlot, User } from '@/types/api';
 
@@ -36,13 +36,13 @@ export const api = {
     // Only categories that contain at least one offered service.
     categories: async () => {
       const [categories, services] = await Promise.all([apiRequest<ServiceCategory[]>('/api/v1/service-categories/'), apiRequest<Paginated<Service>>('/api/v1/services/', { query: { page_size: 200 } })]);
-      const used = new Set(services.results.filter((service) => serviceKey(service)).map((service) => service.category.slug));
+      const used = new Set(services.results.filter(isVisibleInApp).map((service) => service.category.slug));
       return categories.filter((category) => used.has(category.slug) || applianceFor(category));
     },
     // Only offered services, in the app's display order.
     services: async (query?: Record<string, string | number | boolean | undefined>) => {
       const page = await apiRequest<Paginated<Service>>('/api/v1/services/', { query });
-      const results = page.results.filter((service) => serviceKey(service)).sort((a, b) => offeredRank(serviceKey(a)) - offeredRank(serviceKey(b)));
+      const results = page.results.filter(isVisibleInApp).sort((a, b) => offeredRank(serviceKey(a)) - offeredRank(serviceKey(b)));
       return { ...page, count: results.length, results };
     },
     service: (slug: string) => apiRequest<Service>(`/api/v1/services/${encodeURIComponent(slug)}/`) },

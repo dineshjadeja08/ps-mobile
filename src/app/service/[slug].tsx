@@ -10,26 +10,27 @@ import { serviceImage } from '@/components/service-card';
 import { api, money } from '@/lib/api';
 import { useAuth } from '@/stores/auth';
 import { useBookingDraft } from '@/stores/booking';
+import { tr } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 export default function ServiceDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>(); const user = useAuth((state) => state.user); const setService = useBookingDraft((state) => state.setService);
   const client = useQueryClient();
   const query = useQuery({ queryKey: ['service', slug], queryFn: () => api.catalogue.service(slug!), enabled: Boolean(slug) });
-  const addToCart = useMutation({ mutationFn: () => { if (!query.data) throw new Error('Service is still loading.'); return api.cart.add(query.data.id); }, onSuccess: (cart) => client.setQueryData(['cart'], cart) });
-  if (query.isLoading) return <Screen><LoadingState label="Loading service…" /></Screen>;
-  if (query.isError || !query.data) return <Screen><MessageState title="Service unavailable" message={query.error?.message ?? 'This service could not be found.'} actionLabel="Try again" onAction={() => void query.refetch()} /></Screen>;
+  const addToCart = useMutation({ mutationFn: () => { if (!query.data) throw new Error(tr('Service is still loading.')); return api.cart.add(query.data.id); }, onSuccess: (cart) => client.setQueryData(['cart'], cart) });
+  if (query.isLoading) return <Screen><LoadingState label={tr('Loading service…')} /></Screen>;
+  if (query.isError || !query.data) return <Screen><MessageState title={tr('Service unavailable')} message={query.error?.message ?? tr('This service could not be found.')} actionLabel={tr('Try again')} onAction={() => void query.refetch()} /></Screen>;
   const service = query.data; const uploaded = service.cover_image || service.popup_cover_image || service.list_image; const image = uploaded || serviceImage(service);
   const startBooking = () => { setService(service); if (!user) router.push({ pathname: '/login', params: { returnTo: '/book/address' } }); else router.push('/book/address'); };
   const saveToCart = () => { if (!user) { router.push({ pathname: '/login', params: { returnTo: `/service/${service.slug}` } }); return; } addToCart.mutate(); };
-  return <Screen bottom={<View style={styles.actions}><Button variant="secondary" loading={addToCart.isPending} onPress={saveToCart}>{addToCart.isSuccess ? 'Added to cart' : 'Add to cart'}</Button><Button onPress={startBooking}>Book for {money(service.effective_price)}</Button></View>}>
+  return <Screen bottom={<View style={styles.actions}><Button variant="secondary" loading={addToCart.isPending} onPress={saveToCart}>{addToCart.isSuccess ? tr('Added to cart') : tr('Add to cart')}</Button><Button onPress={startBooking}>{tr('Book for {price}', { price: money(service.effective_price) })}</Button></View>}>
     <Image source={image} contentFit={uploaded ? 'cover' : 'contain'} style={styles.image} transition={200} />
-    <View style={styles.priceStrip}><View><Text style={styles.price}>{money(service.effective_price)}</Text><Text style={styles.meta}>Purple Squad service price</Text></View>{Number(service.base_price) > Number(service.effective_price) ? <View style={styles.saving}><Text style={styles.oldPrice}>{money(service.base_price)}</Text><Text style={styles.savingText}>You save {money(Number(service.base_price) - Number(service.effective_price))}</Text></View> : null}</View>
+    <View style={styles.priceStrip}><View><Text style={styles.price}>{money(service.effective_price)}</Text><Text style={styles.meta}>{tr('Purple Squad service price')}</Text></View>{Number(service.base_price) > Number(service.effective_price) ? <View style={styles.saving}><Text style={styles.oldPrice}>{money(service.base_price)}</Text><Text style={styles.savingText}>{tr('You save {amount}', { amount: money(Number(service.base_price) - Number(service.effective_price)) })}</Text></View> : null}</View>
     <View><Text style={styles.category}>{service.category.name}</Text><Text accessibilityRole="header" style={styles.title}>{service.name}</Text><Text style={styles.description}>{service.short_description}</Text></View>
-    <View style={styles.metrics}><Metric icon="time-outline" value={`${service.estimated_duration_minutes} min`} /><Metric icon="shield-checkmark-outline" value="Verified pro" /><Metric icon="receipt-outline" value="Clear price" /></View>
-    <View style={styles.priceCard}><View><Text style={styles.meta}>Advance due now</Text><Text style={styles.advance}>{money(service.advance_amount)}</Text></View><View style={styles.trust}><Ionicons name="shield-checkmark" size={18} color={colors.success} /><Text style={styles.trustText}>Secure booking</Text></View></View>
+    <View style={styles.metrics}><Metric icon="time-outline" value={tr('{minutes} min', { minutes: service.estimated_duration_minutes })} /><Metric icon="shield-checkmark-outline" value={tr('Verified pro')} /><Metric icon="receipt-outline" value={tr('Clear price')} /></View>
+    <View style={styles.priceCard}><View><Text style={styles.meta}>{tr('Advance due now')}</Text><Text style={styles.advance}>{money(service.advance_amount)}</Text></View><View style={styles.trust}><Ionicons name="shield-checkmark" size={18} color={colors.success} /><Text style={styles.trustText}>{tr('Secure booking')}</Text></View></View>
     {addToCart.error ? <Text style={styles.error}>{addToCart.error.message}</Text> : null}
-    <Copy title="About this service" body={service.description || service.short_description} /><Copy title="What’s included" body={service.whats_included} />{service.whats_excluded ? <Copy title="What’s not included" body={service.whats_excluded} /> : null}{service.important_notes ? <Copy title="Important notes" body={service.important_notes} /> : null}
+    <Copy title={tr('About this service')} body={service.description || service.short_description} /><Copy title={tr('What’s included')} body={service.whats_included} />{service.whats_excluded ? <Copy title={tr('What’s not included')} body={service.whats_excluded} /> : null}{service.important_notes ? <Copy title={tr('Important notes')} body={service.important_notes} /> : null}
   </Screen>;
 }
 function Metric({ icon, value }: { icon: keyof typeof Ionicons.glyphMap; value: string }) { return <View style={styles.metric}><Ionicons name={icon} size={20} color={colors.primary} /><Text style={styles.metricText}>{value}</Text></View>; }

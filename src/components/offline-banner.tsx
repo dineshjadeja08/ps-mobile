@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tr } from '@/i18n';
 import { colors, spacing, typography } from '@/theme/tokens';
 
 type Status = 'online' | 'offline' | 'restored';
@@ -38,7 +39,7 @@ export function OfflineBanner() {
   const offline = status === 'offline';
   return <Animated.View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.banner, { paddingTop: insets.top + 6, backgroundColor: offline ? colors.danger : colors.success, transform: [{ translateY: offset }] }]}>
     <Ionicons name={offline ? 'cloud-offline-outline' : 'checkmark-circle-outline'} size={16} color={colors.white} />
-    <Text style={styles.text}>{offline ? 'No internet connection. We’ll retry when you’re back online.' : 'Back online'}</Text>
+    <Text style={styles.text}>{offline ? tr('No internet connection. We’ll retry when you’re back online.') : tr('Back online')}</Text>
   </Animated.View>;
 }
 

@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
 import { useAuth } from '@/stores/auth';
 import { useServiceLocation } from '@/stores/location';
+import { tr } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import type { AddressSuggestion, NormalizedLocation } from '@/types/api';
 
@@ -27,40 +28,40 @@ export default function LocationSearchScreen() {
       if (!area.is_supported) { router.push({ pathname: '/service-availability', params: { pincode, address } }); return; }
       await setLocation({ pincode, address: address || `${area.service_area?.name ?? 'Pincode'} ${pincode}`, city: city || area.service_area?.city });
       goHome();
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'Couldn’t check this location. Please try again.'); } finally { setChoosing(null); }
+    } catch (error) { setMessage(error instanceof Error ? error.message : tr('Couldn’t check this location. Please try again.')); } finally { setChoosing(null); }
   };
   const choose = async (id: string, location: NormalizedLocation & { description?: string }) => {
     setChoosing(id); setMessage('');
     let pincode = location.pincode;
     try { if (!pincode) pincode = await findPincode(location); } finally { setChoosing(null); }
-    if (!pincode) { setMessage('We couldn’t find a pincode for that place. Type your 6-digit pincode instead.'); return; }
+    if (!pincode) { setMessage(tr('We couldn’t find a pincode for that place. Type your 6-digit pincode instead.')); return; }
     await apply(id, pincode, location.formatted_address || location.description || '', location.city);
   };
   const locateCurrent = async () => {
     setLocating(true); setMessage('');
     try {
-      if (!(await Location.hasServicesEnabledAsync())) { setMessage('Turn on location (GPS) in your phone settings, or search for your area.'); return; }
+      if (!(await Location.hasServicesEnabledAsync())) { setMessage(tr('Turn on location (GPS) in your phone settings, or search for your area.')); return; }
       const permission = await Location.requestForegroundPermissionsAsync();
-      if (!permission.granted) { setMessage('Location permission was not granted. Search for your area or type your pincode instead.'); return; }
+      if (!permission.granted) { setMessage(tr('Location permission was not granted. Search for your area or type your pincode instead.')); return; }
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       await choose('current', await api.location.reverse(position.coords.latitude, position.coords.longitude));
-    } catch { setMessage('We couldn’t get your current location. Search for your area or type your pincode.'); } finally { setLocating(false); }
+    } catch { setMessage(tr('We couldn’t get your current location. Search for your area or type your pincode.')); } finally { setLocating(false); }
   };
   const back = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
   const showSaved = !input && Boolean(addresses.data?.results.length);
 
   return <SafeAreaView style={styles.safe}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-    <View style={styles.header}><Pressable accessibilityLabel="Go back" onPress={back} style={styles.back}><Ionicons name="arrow-back" size={23} color={colors.primary} /></Pressable><Text style={styles.title}>Search Location</Text><View style={styles.back} /></View>
-    <View style={styles.search}><Ionicons name="search" size={22} color={colors.muted} /><TextInput autoFocus value={input} onChangeText={setInput} placeholder="Area, street or 6-digit pincode" placeholderTextColor={colors.body} returnKeyType="search" style={styles.input} />{input ? <Pressable accessibilityLabel="Clear" onPress={() => setInput('')} hitSlop={12}><Ionicons name="close-circle" size={22} color={colors.muted} /></Pressable> : null}</View>
-    <Pressable disabled={locating} onPress={() => void locateCurrent()} style={styles.current}>{locating ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="locate" size={22} color={colors.primary} />}<View style={styles.resultCopy}><Text style={styles.currentText}>Use my current location</Text><Text style={styles.resultSecondary}>Using GPS</Text></View></Pressable>
+    <View style={styles.header}><Pressable accessibilityLabel={tr('Go back')} onPress={back} style={styles.back}><Ionicons name="arrow-back" size={23} color={colors.primary} /></Pressable><Text style={styles.title}>{tr('Search Location')}</Text><View style={styles.back} /></View>
+    <View style={styles.search}><Ionicons name="search" size={22} color={colors.muted} /><TextInput autoFocus value={input} onChangeText={setInput} placeholder={tr('Area, street or 6-digit pincode')} placeholderTextColor={colors.body} returnKeyType="search" style={styles.input} />{input ? <Pressable accessibilityLabel={tr('Clear')} onPress={() => setInput('')} hitSlop={12}><Ionicons name="close-circle" size={22} color={colors.muted} /></Pressable> : null}</View>
+    <Pressable disabled={locating} onPress={() => void locateCurrent()} style={styles.current}>{locating ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="locate" size={22} color={colors.primary} />}<View style={styles.resultCopy}><Text style={styles.currentText}>{tr('Use my current location')}</Text><Text style={styles.resultSecondary}>{tr('Using GPS')}</Text></View></Pressable>
     {message ? <Text style={styles.message}>{message}</Text> : null}
-    {typedPincode ? <ResultRow icon="pin" title={`Use pincode ${typedPincode}`} subtitle="Check if we serve this area" busy={choosing === 'pincode'} onPress={() => void apply('pincode', typedPincode, '')} /> : null}
-    {saved && !input ? <Section title="Current location"><ResultRow icon="navigate-circle-outline" title={saved.address} subtitle={`Pincode ${saved.pincode}`} onPress={() => router.dismissTo('/(tabs)')} /></Section> : null}
-    {showSaved ? <Section title="Saved addresses">{addresses.data!.results.map((address) => <ResultRow key={address.id} icon={address.label.toLowerCase().includes('work') ? 'business-outline' : 'home-outline'} title={address.label || address.address_line_1} subtitle={`${address.address_line_1}, ${address.city} — ${address.postal_code}`} busy={choosing === address.id} onPress={() => void apply(address.id, address.postal_code, `${address.address_line_1}, ${address.city}`, address.city)} />)}</Section> : null}
+    {typedPincode ? <ResultRow icon="pin" title={tr('Use pincode {pincode}', { pincode: typedPincode })} subtitle={tr('Check if we serve this area')} busy={choosing === 'pincode'} onPress={() => void apply('pincode', typedPincode, '')} /> : null}
+    {saved && !input ? <Section title={tr('Current location')}><ResultRow icon="navigate-circle-outline" title={saved.address} subtitle={tr('Pincode {pincode}', { pincode: saved.pincode })} onPress={() => router.dismissTo('/(tabs)')} /></Section> : null}
+    {showSaved ? <Section title={tr('Saved addresses')}>{addresses.data!.results.map((address) => <ResultRow key={address.id} icon={address.label.toLowerCase().includes('work') ? 'business-outline' : 'home-outline'} title={address.label || address.address_line_1} subtitle={`${address.address_line_1}, ${address.city} — ${address.postal_code}`} busy={choosing === address.id} onPress={() => void apply(address.id, address.postal_code, `${address.address_line_1}, ${address.city}`, address.city)} />)}</Section> : null}
     {suggestions.isFetching ? <ActivityIndicator color={colors.primary} /> : null}
-    {suggestions.isError ? <Text style={styles.message}>Search isn’t available right now. Type your 6-digit pincode or use your current location.</Text> : null}
-    {suggestions.data && !suggestions.data.suggestions.length && !suggestions.isFetching ? <Text style={styles.message}>No places found for “{term}”. Try a nearby area or your pincode.</Text> : null}
-    {suggestions.data?.suggestions.length ? <Section title="Search results">{suggestions.data.suggestions.map((item: AddressSuggestion) => <ResultRow key={item.id} icon="location-outline" title={item.main_text} subtitle={item.secondary_text || item.description} busy={choosing === item.id} onPress={() => void choose(item.id, item)} />)}</Section> : null}
+    {suggestions.isError ? <Text style={styles.message}>{tr('Search isn’t available right now. Type your 6-digit pincode or use your current location.')}</Text> : null}
+    {suggestions.data && !suggestions.data.suggestions.length && !suggestions.isFetching ? <Text style={styles.message}>{tr('No places found for “{term}”. Try a nearby area or your pincode.', { term })}</Text> : null}
+    {suggestions.data?.suggestions.length ? <Section title={tr('Search results')}>{suggestions.data.suggestions.map((item: AddressSuggestion) => <ResultRow key={item.id} icon="location-outline" title={item.main_text} subtitle={item.secondary_text || item.description} busy={choosing === item.id} onPress={() => void choose(item.id, item)} />)}</Section> : null}
   </ScrollView></SafeAreaView>;
 }
 /**

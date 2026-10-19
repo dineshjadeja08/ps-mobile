@@ -32,8 +32,17 @@ export function applianceFor(item: { slug: string; name: string }): ApplianceKey
   return null;
 }
 
-/** A service is offered when its own name, or failing that its category, is one of ours. */
-export const serviceKey = (service: { slug: string; name: string; category: { slug: string; name: string } }) => applianceFor(service) ?? applianceFor(service.category);
+type ServiceLike = { slug: string; name: string; category: { slug: string; name: string }; show_in_app?: boolean; app_category?: string | null };
+
+/**
+ * The app category of a service: the admin's `app_category` when the backend sends one,
+ * otherwise worked out from the service (or its category) name.
+ */
+export const serviceKey = (service: ServiceLike): ApplianceKey | null =>
+  (isApplianceKey(service.app_category) ? service.app_category : null) ?? applianceFor(service) ?? applianceFor(service.category);
+
+/** Whether to show a service: the admin's `show_in_app` switch when present, else name matching. */
+export const isVisibleInApp = (service: ServiceLike) => service.show_in_app ?? serviceKey(service) !== null;
 
 /** Sort helper: offered services in the order above. */
 export const offeredRank = (key: ApplianceKey | null) => (key ? OFFERED.indexOf(key) : OFFERED.length);
@@ -46,9 +55,9 @@ export const GROUP_LABELS: Record<ApplianceKey, string> = {
 };
 
 /** The categories that currently have at least one service, in display order. */
-export function groupsIn(services: { slug: string; name: string; category: { slug: string; name: string } }[]) {
+export function groupsIn(services: ServiceLike[]) {
   const present = new Set(services.map(serviceKey).filter((key): key is ApplianceKey => key !== null));
   return OFFERED.filter((key) => present.has(key));
 }
 
-export const isApplianceKey = (value: unknown): value is ApplianceKey => typeof value === 'string' && (OFFERED as readonly string[]).includes(value);
+export function isApplianceKey(value: unknown): value is ApplianceKey { return typeof value === 'string' && (OFFERED as readonly string[]).includes(value); }

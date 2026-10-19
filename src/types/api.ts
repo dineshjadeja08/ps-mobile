@@ -13,6 +13,10 @@ export type Service = {
   advance_payment_type: 'FIXED' | 'PERCENTAGE'; advance_payment_value: string; advance_amount: string;
   training_fee: string; training_fee_per_unit: boolean; estimated_duration_minutes: number;
   cover_image?: string | null; landing_thumbnail?: string | null; popup_cover_image?: string | null;
+  /** Admin switch: show this service in the mobile app. Older backends omit it. */
+  show_in_app?: boolean;
+  /** Admin-chosen app category (e.g. "ac", "washing-machine"). Older backends omit it. */
+  app_category?: string | null;
   popup_content_image?: string | null; list_image?: string | null; is_featured: boolean; is_popular: boolean;
 };
 export type Address = {

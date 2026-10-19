@@ -1,4 +1,8 @@
+import { tr, useLanguage } from '@/i18n';
 import type { BookingStatus, PaymentStatus } from '@/types/api';
+
+/** Locale for dates in the current app language. */
+export const dateLocale = () => (useLanguage.getState().language === 'ta' ? 'ta-IN' : 'en-IN');
 
 const bookingLabels: Record<BookingStatus, string> = {
   PENDING_PAYMENT: 'Awaiting payment', PAYMENT_FAILED: 'Payment failed', CONFIRMED: 'Confirmed',
@@ -7,13 +11,13 @@ const bookingLabels: Record<BookingStatus, string> = {
 };
 const paymentLabels: Record<PaymentStatus, string> = { UNPAID: 'Not paid', PARTIALLY_PAID: 'Advance paid', PAID: 'Fully paid', FAILED: 'Payment failed', REFUNDED: 'Refunded' };
 
-export const bookingStatusLabel = (status: string) => bookingLabels[status as BookingStatus] ?? status.replaceAll('_', ' ').toLowerCase();
-export const paymentStatusLabel = (status: string) => paymentLabels[status as PaymentStatus] ?? status.replaceAll('_', ' ').toLowerCase();
+export const bookingStatusLabel = (status: string) => tr(bookingLabels[status as BookingStatus] ?? status.replaceAll('_', ' ').toLowerCase());
+export const paymentStatusLabel = (status: string) => tr(paymentLabels[status as PaymentStatus] ?? status.replaceAll('_', ' ').toLowerCase());
 
 /** "2026-10-16" → "Fri, 16 Oct 2026" */
 export function formatDate(isoDate: string) {
   const date = new Date(`${isoDate}T12:00:00`);
-  return Number.isNaN(date.getTime()) ? isoDate : date.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(date.getTime()) ? isoDate : date.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /** "14:30:00" → "2:30 PM" */

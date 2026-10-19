@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { LoadingState, MessageState } from '@/components/ui/states';
 import { api } from '@/lib/api';
-import { formatSlot } from '@/lib/format';
+import { dateLocale, formatSlot } from '@/lib/format';
+import { tr } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 function localDate(offset: number) { const value = new Date(); value.setDate(value.getDate() + offset); return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`; }
@@ -18,10 +19,10 @@ export default function RescheduleScreen() {
   const slots = useQuery({ queryKey: ['reschedule-slots', booking.data?.service.id, postalCode, date], queryFn: () => api.slots(booking.data!.service.id, postalCode, date), enabled: Boolean(booking.data && postalCode) });
   const mutation = useMutation({ mutationFn: () => api.bookings.reschedule(id!, slotId), onSuccess: async (value) => { client.setQueryData(['booking', id], value); await client.invalidateQueries({ queryKey: ['bookings'] }); router.back(); } });
   if (booking.isLoading) return <Screen><LoadingState /></Screen>;
-  if (booking.isError || !booking.data) return <Screen><MessageState title="Couldn’t load booking" message={booking.error?.message ?? 'Booking not found.'} /></Screen>;
-  return <Screen title="Reschedule booking" subtitle="Pick a new date and time that works for you." bottom={<Button disabled={!slotId} loading={mutation.isPending} onPress={() => mutation.mutate()}>Confirm new time</Button>}>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dates}>{dates.map((value) => <Pressable key={value} onPress={() => { setDate(value); setSlotId(''); }} style={[styles.date, date === value && styles.activeDate]}><Text style={[styles.dateText, date === value && styles.activeText]}>{new Date(`${value}T12:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</Text></Pressable>)}</ScrollView>
-    {slots.isLoading ? <LoadingState label="Checking available slots…" /> : slots.isError ? <MessageState title="Couldn’t load slots" message={slots.error.message} actionLabel="Retry" onAction={() => void slots.refetch()} /> : slots.data?.length ? <View style={styles.grid}>{slots.data.map((slot) => { const disabled = slot.available_capacity < 1; const active = slotId === slot.id; return <Pressable key={slot.id} disabled={disabled} onPress={() => setSlotId(slot.id)} style={[styles.slot, active && styles.activeSlot, disabled && styles.disabled]}><Text style={[styles.slotTime, active && styles.activeSlotText]}>{formatSlot(slot.start_time, slot.end_time)}</Text><Text style={styles.capacity}>{disabled ? 'Full' : `${slot.available_capacity} available`}</Text></Pressable>; })}</View> : <MessageState title="No slots available" message="Try another date." />}
+  if (booking.isError || !booking.data) return <Screen><MessageState title={tr('Couldn’t load booking')} message={booking.error?.message ?? tr('Booking not found.')} /></Screen>;
+  return <Screen title={tr('Reschedule booking')} subtitle={tr('Pick a new date and time that works for you.')} bottom={<Button disabled={!slotId} loading={mutation.isPending} onPress={() => mutation.mutate()}>{tr('Confirm new time')}</Button>}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dates}>{dates.map((value) => <Pressable key={value} onPress={() => { setDate(value); setSlotId(''); }} style={[styles.date, date === value && styles.activeDate]}><Text style={[styles.dateText, date === value && styles.activeText]}>{new Date(`${value}T12:00:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })}</Text></Pressable>)}</ScrollView>
+    {slots.isLoading ? <LoadingState label={tr('Checking available slots…')} /> : slots.isError ? <MessageState title={tr('Couldn’t load slots')} message={slots.error.message} actionLabel={tr('Retry')} onAction={() => void slots.refetch()} /> : slots.data?.length ? <View style={styles.grid}>{slots.data.map((slot) => { const disabled = slot.available_capacity < 1; const active = slotId === slot.id; return <Pressable key={slot.id} disabled={disabled} onPress={() => setSlotId(slot.id)} style={[styles.slot, active && styles.activeSlot, disabled && styles.disabled]}><Text style={[styles.slotTime, active && styles.activeSlotText]}>{formatSlot(slot.start_time, slot.end_time)}</Text><Text style={styles.capacity}>{disabled ? tr('Full') : tr('{count} available', { count: slot.available_capacity })}</Text></Pressable>; })}</View> : <MessageState title={tr('No slots available')} message={tr('Try another date.')} />}
     {mutation.error ? <Text style={styles.error}>{mutation.error.message}</Text> : null}
   </Screen>;
 }

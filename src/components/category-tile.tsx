@@ -2,13 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { ApplianceArt } from '@/components/category-art';
 import { GROUP_LABELS, type ApplianceKey } from '@/lib/catalogue';
+import { tr } from '@/i18n';
 import { colors, typography } from '@/theme/tokens';
 
 /** Appliance category icon with its name; `group` null renders the "All" / "View all" tile. */
 export function CategoryTile({ group, label, active, onPress, style, artStyle }: { group: ApplianceKey | null; label?: string; active?: boolean; onPress: () => void; style?: StyleProp<ViewStyle>; artStyle?: StyleProp<ViewStyle> }) {
   return <Pressable accessibilityRole="button" accessibilityState={{ selected: Boolean(active) }} onPress={onPress} style={({ pressed }) => [styles.tile, style, active && styles.active, pressed && styles.pressed]}>
     {group ? <ApplianceArt appliance={group} size={30} style={[styles.art, artStyle]} /> : <View style={[styles.art, styles.allArt, artStyle]}><Ionicons name="grid-outline" size={28} color={colors.primary} /></View>}
-    <Text numberOfLines={2} style={[styles.label, active && styles.activeLabel]}>{label ?? (group ? GROUP_LABELS[group] : 'All')}</Text>
+    <Text numberOfLines={2} style={[styles.label, active && styles.activeLabel]}>{label ?? tr(group ? GROUP_LABELS[group] : 'All')}</Text>
   </Pressable>;
 }
 
