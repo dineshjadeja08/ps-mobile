@@ -24,8 +24,8 @@ type Form = z.infer<typeof schema>;
 export default function AddressScreen() {
   const user = useAuth((state) => state.user); const service = useBookingDraft((state) => state.service); const selected = useBookingDraft((state) => state.address); const setAddress = useBookingDraft((state) => state.setAddress); const client = useQueryClient(); const location = useServiceLocation((state) => state.location);
   const list = useQuery({ queryKey: ['addresses'], queryFn: api.addresses.list, enabled: Boolean(user) });
-  const [mode, setMode] = useState<'choose' | 'form'>('choose'); const [detecting, setDetecting] = useState(false); const [detectMessage, setDetectMessage] = useState(''); const [detected, setDetected] = useState(''); const coords = useRef<{ latitude: number; longitude: number } | null>(null);
-  const { control, handleSubmit, reset, setValue } = useForm<Form>({ resolver: zodResolver(schema), defaultValues: { label: 'Home', recipient_name: user?.customer_profile?.display_name ?? '', phone: user?.phone_number ?? '+91', address_line_1: '', address_line_2: '', landmark: '', locality: '', city: location?.city || 'Chennai', state: 'Tamil Nadu', postal_code: location?.pincode ?? '', country: 'India', is_default: false } });
+  const [mode, setMode] = useState<'choose' | 'detected' | 'form'>('choose'); const [house, setHouse] = useState(''); const [houseError, setHouseError] = useState(''); const detectedStreet = useRef(''); const [detecting, setDetecting] = useState(false); const [detectMessage, setDetectMessage] = useState(''); const [detected, setDetected] = useState(''); const coords = useRef<{ latitude: number; longitude: number } | null>(null);
+  const { control, handleSubmit, reset, setValue } = useForm<Form>({ resolver: zodResolver(schema), defaultValues: { label: 'Home', recipient_name: user?.customer_profile?.display_name || `${user?.first_name ?? ''} ${user?.last_name ?? ''}`.trim() || 'Customer', phone: user?.phone_number ?? '+91', address_line_1: '', address_line_2: '', landmark: '', locality: '', city: location?.city || 'Chennai', state: 'Tamil Nadu', postal_code: location?.pincode ?? '', country: 'India', is_default: false } });
   const create = useMutation({ mutationFn: async (values: Form) => { const area = await api.serviceArea(values.postal_code); if (!area.is_supported) throw new Error(tr('Purple Squad does not currently serve this pincode.')); const point = coords.current; return api.addresses.create({ ...values, latitude: point ? Number(point.latitude.toFixed(6)) : null, longitude: point ? Number(point.longitude.toFixed(6)) : null } as AddressInput); }, onSuccess: async (address) => { await client.invalidateQueries({ queryKey: ['addresses'] }); setAddress(address); reset(); coords.current = null; setDetected(''); setMode('choose'); }, onError: () => {} });
 
   // Auto-detect: GPS position → address from the backend, falling back to the phone's geocoder.
@@ -46,8 +46,8 @@ export default function AddressScreen() {
       }
       if (!found.pincode) throw new Error(tr('We couldn’t detect your address. Please enter it manually.'));
       coords.current = { latitude: point.latitude, longitude: point.longitude };
-      if (found.street) setValue('address_line_1', found.street); setValue('locality', found.locality); if (found.city) setValue('city', found.city); if (found.state) setValue('state', found.state); setValue('postal_code', found.pincode);
-      setDetected(found.label || `${found.locality ? `${found.locality}, ` : ''}${found.city} ${found.pincode}`); setMode('form');
+      detectedStreet.current = found.street; setValue('locality', found.locality); if (found.city) setValue('city', found.city); if (found.state) setValue('state', found.state); setValue('postal_code', found.pincode);
+      setDetected(found.label || `${found.locality ? `${found.locality}, ` : ''}${found.city} ${found.pincode}`); setHouse(''); setHouseError(''); setMode('detected');
     } catch (error) { setDetectMessage(error instanceof Error ? error.message : tr('We couldn’t detect your location. Please enter the address manually.')); } finally { setDetecting(false); }
   };
   if (!user) return <Redirect href={{ pathname: '/login', params: { returnTo: '/book/address' } }} />;
@@ -61,11 +61,19 @@ export default function AddressScreen() {
         <View style={styles.detectCopy}><Text style={styles.detectTitle}>{detecting ? tr('Detecting your location…') : tr('Use my current location')}</Text><Text style={styles.detectHint}>{tr('Auto-detect your address with GPS')}</Text></View>
         <Ionicons name="chevron-forward" size={20} color={colors.primary} />
       </Pressable>
-      {detectMessage ? <Text style={styles.error}>{detectMessage}</Text> : null}
-      <Text onPress={() => { coords.current = null; setDetected(''); setMode('form'); }} style={styles.manual}>{tr('Enter address manually')}</Text>
+      {detectMessage ? <><Text style={styles.error}>{detectMessage}</Text><Text onPress={() => { coords.current = null; setDetected(''); setMode('form'); }} style={styles.manual}>{tr('Enter address manually')}</Text></> : null}
+    </> : mode === 'detected' ? <>
+      <View style={styles.detected}><Ionicons name="location" size={20} color={colors.success} /><View style={styles.detectCopy}><Text style={styles.detectedLabel}>{tr('Detected location')}</Text><Text style={styles.detectedText}>{detected}</Text></View><Text onPress={() => void detect()} style={styles.manual}>{tr('Redo')}</Text></View>
+      <Field label={tr('House / flat no.')} value={house} onChangeText={(value) => { setHouse(value); setHouseError(''); }} placeholder={tr('e.g. 12B, 2nd floor')} error={houseError} />
+      <Controller control={control} name="landmark" render={({ field }) => <Field label={tr('Landmark (optional)')} value={String(field.value)} onChangeText={field.onChange} />} />
+      {create.error ? <Text style={styles.error}>{create.error.message}</Text> : null}
+      <Button loading={create.isPending} onPress={() => {
+        if (!house.trim()) { setHouseError(tr('Enter your house or flat number')); return; }
+        setValue('address_line_1', [house.trim(), detectedStreet.current].filter(Boolean).join(', '));
+        void handleSubmit((values) => create.mutate(values), () => setHouseError(tr('Please check the address details.')))();
+      }}>{tr('Save and select address')}</Button>
+      <Text onPress={() => { setMode('choose'); setDetectMessage(''); }} style={styles.manual}>{tr('Cancel')}</Text>
     </> : <>
-    {detected ? <View style={styles.detected}><Ionicons name="location" size={20} color={colors.success} /><View style={styles.detectCopy}><Text style={styles.detectedLabel}>{tr('Detected location')}</Text><Text style={styles.detectedText}>{detected}</Text></View><Text onPress={() => void detect()} style={styles.manual}>{tr('Redo')}</Text></View> : null}
-    {detected ? <Text style={styles.hint}>{tr('Add your house or flat number and check the details below.')}</Text> : null}
     {(['address_line_1','address_line_2','landmark','locality','city','state','postal_code','label','recipient_name','phone'] as const).map((name) => <Controller key={name} control={control} name={name} render={({ field, fieldState }) => <Field label={tr(labels[name])} value={String(field.value)} onChangeText={field.onChange} keyboardType={name === 'postal_code' || name === 'phone' ? 'phone-pad' : 'default'} error={fieldState.error?.message && tr(fieldState.error.message)} />} />)}
     {create.error ? <Text style={styles.error}>{create.error.message}</Text> : null}<Button variant="secondary" loading={create.isPending} onPress={handleSubmit((values) => create.mutate(values))}>{tr('Save and select address')}</Button>
     <Text onPress={() => { setMode('choose'); setDetectMessage(''); }} style={styles.manual}>{tr('Cancel')}</Text>

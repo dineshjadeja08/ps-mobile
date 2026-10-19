@@ -61,7 +61,6 @@ export const api = {
     list: () => apiRequest<Paginated<Booking>>('/api/v1/bookings/', { auth: true }), get: (id: string) => apiRequest<Booking>(`/api/v1/bookings/${id}/`, { auth: true }),
     create: (body: Record<string, unknown>, key: string) => apiRequest<Booking>('/api/v1/bookings/', { method: 'POST', auth: true, headers: { 'Idempotency-Key': key }, body: JSON.stringify(body) }),
     cancel: (id: string, notes = '') => apiRequest<Booking>(`/api/v1/bookings/${id}/cancel/`, { method: 'POST', auth: true, body: JSON.stringify({ notes }) }),
-    reschedule: (id: string, slot_id: string) => apiRequest<Booking>(`/api/v1/bookings/${id}/reschedule/`, { method: 'POST', auth: true, body: JSON.stringify({ slot_id }) }),
   },
   payments: {
     order: (bookingId: string, key: string) => apiRequest<PaymentOrder>(`/api/v1/bookings/${bookingId}/payments/order/`, { method: 'POST', auth: true, headers: { 'Idempotency-Key': key } }),

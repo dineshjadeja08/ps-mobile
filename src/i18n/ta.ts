@@ -165,4 +165,7 @@ export const TA: Record<string, string> = {
   'Your request will be sent from your registered number {phone} so we can verify it.': 'சரிபார்க்க உங்கள் பதிவு எண் {phone} இலிருந்து கோரிக்கை அனுப்பப்படும்.', 'Request deletion by email': 'மின்னஞ்சல் மூலம் நீக்கக் கோரு', 'Request deletion on WhatsApp': 'வாட்ஸ்அப்பில் நீக்கக் கோரு',
   'Effective {effective} · Last updated {updated}': 'நடைமுறை {effective} · கடைசியாகப் புதுப்பித்தது {updated}', 'This document is available in English.': 'இந்த ஆவணம் ஆங்கிலத்தில் கிடைக்கிறது.',
   'Sign out': 'வெளியேறு',
+  'House / flat no.': 'வீடு / பிளாட் எண்', 'e.g. 12B, 2nd floor': 'உ.தா. 12B, 2வது மாடி', 'Enter your house or flat number': 'உங்கள் வீடு அல்லது பிளாட் எண்ணை உள்ளிடவும்', 'Please check the address details.': 'முகவரி விவரங்களைச் சரிபார்க்கவும்.',
+  'You can cancel this booking until {time}.': 'இந்த முன்பதிவை {time} வரை ரத்து செய்யலாம்.', 'Need to cancel?': 'ரத்து செய்ய வேண்டுமா?',
+  'Cancellation in the app is available for 1 hour after booking. Please contact support for help with this booking.': 'முன்பதிவு செய்த 1 மணி நேரத்திற்குள் மட்டுமே செயலியில் ரத்து செய்யலாம். இந்த முன்பதிவுக்கு உதவ ஆதரவைத் தொடர்பு கொள்ளவும்.',
 };
