@@ -7,18 +7,18 @@ type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
 // Checked in order; the first keyword found in the category slug or name wins.
 const photos: [string[], number][] = [
-  [['washing', 'washer', 'laundry'], require('../../assets/services/washing-machine.png')],
-  [['dishwasher'], require('../../assets/services/dishwasher.png')],
-  [['fridge', 'refrigerator'], require('../../assets/services/refrigerator.png')],
-  [['purifier', ' ro', 'ro-'], require('../../assets/services/water-purifier.png')],
+  [['dishwasher'], require('../../assets/services/dishwasher.jpg')],
+  [['washing', 'washer', 'laundry'], require('../../assets/services/washing-machine.jpg')],
+  [['fridge', 'refrigerator'], require('../../assets/services/refrigerator.jpg')],
+  [['purifier', ' ro', 'ro-'], require('../../assets/services/water-purifier.jpg')],
   [['tank'], require('../../assets/services/water-tank.png')],
-  [['geyser', 'heater'], require('../../assets/services/geyser.png')],
-  [['microwave', 'oven'], require('../../assets/services/microwave.png')],
-  [['cctv', 'camera', 'security'], require('../../assets/services/cctv.png')],
+  [['geyser', 'heater'], require('../../assets/services/geyser.jpg')],
+  [['microwave', 'oven'], require('../../assets/services/microwave.jpg')],
+  [['cctv', 'camera', 'security'], require('../../assets/services/cctv.jpg')],
   [['mosquito', 'net', 'mesh'], require('../../assets/services/mosquito-net.png')],
   [['sofa', 'upholster', 'furniture'], require('../../assets/services/sofa-repair.png')],
-  [['tv', 'television'], require('../../assets/services/tv.png')],
-  [['ac', 'air-con', 'air con', 'cooling'], require('../../assets/services/ac.png')],
+  [['tv', 'television'], require('../../assets/services/tv.jpg')],
+  [['ac', 'air-con', 'air con', 'cooling'], require('../../assets/services/ac.jpg')],
 ];
 const icons: [string[], IconName][] = [
   [['clean', 'housekeep', 'maid'], 'broom'],
@@ -52,5 +52,5 @@ export function CategoryArt({ category, size, style }: { category: { slug: strin
 
 const styles = StyleSheet.create({
   box: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
-  photoBox: { backgroundColor: '#F4F4F4' },
+  photoBox: { backgroundColor: '#8A8D90' },
 });

@@ -8,18 +8,19 @@ import type { Service } from '@/types/api';
 import { useT } from '@/i18n';
 
 const fallbacks: Record<string, number> = {
-  ac: require('../../assets/services/ac.png'),
-  'washing-machine': require('../../assets/services/washing-machine.png'),
-  refrigerator: require('../../assets/services/refrigerator.png'),
-  'water-purifier': require('../../assets/services/water-purifier.png'),
-  tv: require('../../assets/services/tv.png'),
-  geyser: require('../../assets/services/geyser.png'),
-  microwave: require('../../assets/services/microwave.png'),
-  dishwasher: require('../../assets/services/dishwasher.png'),
-  chimney: require('../../assets/services/ac.png'),
+  ac: require('../../assets/services/ac.jpg'),
+  'washing-machine': require('../../assets/services/washing-machine.jpg'),
+  refrigerator: require('../../assets/services/refrigerator.jpg'),
+  'water-purifier': require('../../assets/services/water-purifier.jpg'),
+  tv: require('../../assets/services/tv.jpg'),
+  geyser: require('../../assets/services/geyser.jpg'),
+  microwave: require('../../assets/services/microwave.jpg'),
+  dishwasher: require('../../assets/services/dishwasher.jpg'),
+  chimney: require('../../assets/services/ac.jpg'),
   'water-tank': require('../../assets/services/water-tank.png'),
   'sofa-repair': require('../../assets/services/sofa-repair.png'),
   'mosquito-net': require('../../assets/services/mosquito-net.png'),
+  cctv: require('../../assets/services/cctv.jpg'),
 };
 
 /** Best available picture for a service, falling back to a bundled appliance photo. */
