@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
-import { Dimensions, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { BackHandler, Dimensions, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ToastAndroid } from 'react-native';
 import { ServiceCard, serviceImage, serviceImageFit } from '@/components/service-card';
 import { Screen } from '@/components/ui/screen';
 import { LoadingState, MessageState } from '@/components/ui/states';
@@ -69,6 +69,21 @@ export default function HomeScreen() {
   const openService = (slug: string) => { setSearchFocused(false); router.push({ pathname: '/service/[slug]', params: { slug } }); };
   const openCategory = (slug: string) => { setSearchFocused(false); goToTab({ pathname: '/(tabs)/categories', params: { category: slug } }); };
   const showPanel = searchFocused || Boolean(term);
+
+  // Android Back on Home: close the search panel first, then ask for a second press before leaving the app.
+  const lastBackPress = useRef(0);
+  useFocusEffect(useCallback(() => {
+    if (Platform.OS !== 'android') return undefined;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (showPanel) { setSearch(''); setSearchFocused(false); Keyboard.dismiss(); return true; }
+      const now = Date.now();
+      if (now - lastBackPress.current < 2000) return false;
+      lastBackPress.current = now;
+      ToastAndroid.show('Press back again to exit', ToastAndroid.SHORT);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [showPanel]));
 
   return <Screen refreshing={categories.isRefetching || allServices.isRefetching} onRefresh={() => void Promise.all([categories.refetch(), allServices.refetch(), popular.refetch()])}>
     <View style={styles.topbar}>

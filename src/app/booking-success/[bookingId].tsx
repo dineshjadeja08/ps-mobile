@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback } from 'react';
+import { BackHandler, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { LoadingState, MessageState } from '@/components/ui/states';
@@ -11,6 +12,8 @@ import { goToTab } from '@/lib/navigation';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 export default function BookingSuccessScreen() {
+  // Back from a confirmed booking goes to Orders, never back into the finished booking steps.
+  useFocusEffect(useCallback(() => { const subscription = BackHandler.addEventListener('hardwareBackPress', () => { goToTab('/(tabs)/bookings'); return true; }); return () => subscription.remove(); }, []));
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>(); const query = useQuery({ queryKey: ['booking', bookingId], queryFn: () => api.bookings.get(bookingId!), enabled: Boolean(bookingId) });
   if (query.isLoading) return <SafeAreaView style={styles.safe}><LoadingState /></SafeAreaView>;
   if (query.isError || !query.data) return <SafeAreaView style={styles.safe}><MessageState title="Couldn’t confirm booking" message={query.error?.message ?? 'Please check My Bookings.'} actionLabel="Open bookings" onAction={() => goToTab('/(tabs)/bookings')} /></SafeAreaView>;
