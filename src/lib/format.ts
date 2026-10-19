@@ -23,7 +23,13 @@ export function formatTime(time: string) {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
-export const formatSlot = (start: string, end: string) => `${formatTime(start)} – ${formatTime(end)}`;
+/** "08:00:00","10:00:00" → "8 – 10 AM"; "10:00:00","12:00:00" → "10 AM – 12 PM" (as on the website). */
+export function formatSlot(start: string, end: string) {
+  const part = (time: string) => { const [h, m] = time.split(':').map(Number); return { text: `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''}`, period: h < 12 ? 'AM' : 'PM', valid: !Number.isNaN(h) }; };
+  const a = part(start); const b = part(end);
+  if (!a.valid || !b.valid) return `${start} – ${end}`;
+  return a.period === b.period ? `${a.text} – ${b.text} ${b.period}` : `${a.text} ${a.period} – ${b.text} ${b.period}`;
+}
 
 /** Short, stable hash of a string (djb2), used to tie idempotency keys to a request body. */
 export function hashText(text: string) {

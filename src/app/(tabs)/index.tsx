@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Dimensions, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { ServiceCard, serviceImage } from '@/components/service-card';
+import { ServiceCard, serviceImage, serviceImageFit } from '@/components/service-card';
 import { Screen } from '@/components/ui/screen';
 import { LoadingState, MessageState } from '@/components/ui/states';
 import { ServiceCardSkeleton } from '@/components/ui/skeleton';
@@ -105,7 +105,7 @@ export default function HomeScreen() {
         {categoryItems.length ? <><Text style={styles.panelTitle}>Browse categories</Text>{categoryItems.map((category) => <SuggestionRow key={category.id} title={category.name} subtitle="Category" art={<CategoryArt category={category} size={20} style={styles.rowArt} />} onPress={() => openCategory(category.slug)} />)}</> : null}
       </> : allServices.isLoading ? <ServiceCardSkeleton count={1} /> : suggestions.services.length || suggestions.categories.length ? <>
         {suggestions.categories.map((category) => <SuggestionRow key={category.id} title={category.name} subtitle="Category · see all services" art={<CategoryArt category={category} size={20} style={styles.rowArt} />} onPress={() => openCategory(category.slug)} />)}
-        {suggestions.services.map((service) => <SuggestionRow key={service.id} title={service.name} subtitle={`${service.category.name} · ${t('startsAt')} ${money(service.effective_price)}`} art={<Image source={serviceImage(service)} contentFit="cover" style={styles.rowArt} />} onPress={() => openService(service.slug)} />)}
+        {suggestions.services.map((service) => <SuggestionRow key={service.id} title={service.name} subtitle={`${service.category.name} · ${t('startsAt')} ${money(service.effective_price)}`} art={<ApplianceArt appliance={serviceKey(service)} size={20} style={styles.rowArt} />} onPress={() => openService(service.slug)} />)}
       </> : <MessageState title={t('noMatches')} message={t('tryAnother')} actionLabel="Browse all services" onAction={() => router.push('/all-categories')} />}
     </View> : <>
       <SectionTitle title="Our Services" action={t('seeAll')} onPress={() => router.push('/all-categories')} />
@@ -127,7 +127,7 @@ export default function HomeScreen() {
               <Text style={styles.bannerPrice}>{t('startsAt')} {money(service.effective_price)}</Text>
               <View style={styles.bannerCta}><Text style={styles.bannerCtaText}>Book now</Text><Ionicons name="arrow-forward" size={13} color={colors.primary} /></View>
             </View>
-            <Image source={serviceImage(service)} contentFit="cover" transition={150} style={styles.bannerImage} />
+            <Image source={serviceImage(service)} contentFit={serviceImageFit(service)} transition={150} style={styles.bannerImage} />
           </Pressable>)}
         </ScrollView>
       </> : null}

@@ -10,16 +10,18 @@ import type { Service } from '@/types/api';
 import { useT } from '@/i18n';
 
 
-/** Best available picture for a service, falling back to a bundled appliance photo. */
+/** Best available picture for a service, falling back to its bundled appliance icon. */
 export function serviceImage(service: Service) {
   return service.list_image || service.landing_thumbnail || service.cover_image || APPLIANCE_PHOTOS[serviceKey(service) ?? 'ac'];
 }
+/** How to fit a service picture in a frame: whole (bundled icons) or filled (uploaded photos). */
+export const serviceImageFit = (service: Service) => (service.list_image || service.landing_thumbnail || service.cover_image ? 'cover' : 'contain');
 
 export function ServiceCard({ service }: { service: Service }) {
   const t = useT();
   const image = serviceImage(service);
   return <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/service/[slug]', params: { slug: service.slug } })} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-    <View style={styles.imageFrame}><Image source={image} contentFit="cover" style={styles.image} transition={150} /><View style={styles.duration}><Ionicons name="time-outline" size={15} color={colors.primary} /><Text style={styles.durationText}>{service.estimated_duration_minutes} min</Text></View></View>
+    <View style={styles.imageFrame}><Image source={image} contentFit={serviceImageFit(service)} style={styles.image} transition={150} /><View style={styles.duration}><Ionicons name="time-outline" size={15} color={colors.primary} /><Text style={styles.durationText}>{service.estimated_duration_minutes} min</Text></View></View>
     <View style={styles.content}>
       <Text numberOfLines={2} style={styles.name}>{service.name}</Text>
       <Text numberOfLines={2} style={styles.description}>{service.short_description}</Text>
@@ -33,7 +35,7 @@ const styles = StyleSheet.create({
   card: { overflow: 'hidden', backgroundColor: colors.white, borderRadius: 22, borderWidth: 1, borderColor: colors.border, shadowColor: '#241535', shadowOpacity: 0.08, shadowRadius: 13, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
   pressed: { opacity: 0.78 },
   imageFrame: { position: 'relative' },
-  image: { width: '100%', aspectRatio: 1.52, backgroundColor: colors.primarySoft },
+  image: { width: '100%', aspectRatio: 1.52, backgroundColor: '#F5F5F5' },
   duration: { position: 'absolute', right: spacing.md, bottom: spacing.md, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.white },
   durationText: { color: colors.primary, fontFamily: typography.bold, fontSize: 12 },
   content: { minWidth: 0, padding: 18 },
