@@ -17,6 +17,10 @@ export type Service = {
   show_in_app?: boolean;
   /** Admin-chosen app category (e.g. "ac", "washing-machine"). Older backends omit it. */
   app_category?: string | null;
+  /** Optional parent name grouping services as options (e.g. "Overhead Water Tank Cleaning"). */
+  option_group?: string | null;
+  /** Optional option name shown on the option tile (e.g. "Up to 1000 Litres"). */
+  option_label?: string | null;
   popup_content_image?: string | null; list_image?: string | null; is_featured: boolean; is_popular: boolean;
 };
 export type Address = {
