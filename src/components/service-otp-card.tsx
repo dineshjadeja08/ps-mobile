@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { tr } from '@/i18n';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 /**
@@ -10,12 +10,16 @@ import { colors, radius, spacing, typography } from '@/theme/tokens';
  * it in the partner app to start the job. Refreshes every 30 seconds while `active`.
  */
 export function ServiceOtpCard({ bookingId, active, note }: { bookingId: string; active: boolean; note?: string }) {
-  const otp = useQuery({ queryKey: ['booking-otp', bookingId], queryFn: () => api.bookings.startOtp(bookingId), enabled: Boolean(bookingId), refetchInterval: active ? 30_000 : false });
+  const otp = useQuery({ queryKey: ['booking-otp', bookingId], queryFn: () => api.bookings.startOtp(bookingId), enabled: Boolean(bookingId), retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2, refetchInterval: (query) => (active || !query.state.data?.otp ? 30_000 : false) });
   if (otp.data?.verified) return <ServiceStartedNotice />;
+  const missing = otp.error instanceof ApiError && otp.error.status === 404;
+  const code = otp.data?.otp?.trim() ?? '';
   return <View accessibilityLabel={tr('Your service OTP')} style={styles.card}>
     <View style={styles.heading}><Ionicons name="key-outline" size={18} color={colors.primary} /><Text style={styles.title}>{tr('Your service OTP')}</Text></View>
-    {otp.isLoading ? <ActivityIndicator color={colors.primary} /> : otp.isError || !otp.data ? <Text style={styles.error}>{tr('Couldn’t load your OTP. Pull down to refresh.')}</Text>
-      : <View accessible accessibilityLabel={otp.data.otp.split('').join(' ')} style={styles.digits}>{otp.data.otp.split('').map((digit, index) => <View key={index} style={styles.digitBox}><Text style={styles.digit}>{digit}</Text></View>)}</View>}
+    {otp.isLoading ? <ActivityIndicator color={colors.primary} /> : missing ? <Text style={styles.error}>{tr('Service OTP isn’t available for this booking yet. Please contact support.')}</Text>
+      : otp.isError || !otp.data ? <Text style={styles.error}>{tr('Couldn’t load your OTP. Pull down to refresh.')}</Text>
+      : !code ? <Text style={styles.note}>{tr('Your OTP is being generated. It will appear here shortly.')}</Text>
+      : <View accessible accessibilityLabel={code.split('').join(' ')} style={styles.digits}>{code.split('').map((digit, index) => <View key={index} style={styles.digitBox}><Text style={styles.digit}>{digit}</Text></View>)}</View>}
     <View style={styles.warning}><Ionicons name="shield-checkmark-outline" size={16} color={colors.warning} /><Text style={styles.warningText}>{tr('Share this code with the technician only when they arrive. Never share it on a call.')}</Text></View>
     {note ? <Text style={styles.note}>{note}</Text> : null}
   </View>;

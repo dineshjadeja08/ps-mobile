@@ -31,7 +31,7 @@ export function progressDone(booking: Progress): boolean[] {
 
 /** True while the customer still needs to give the technician the service OTP. */
 export const awaitingStartOtp = (booking: Progress) =>
-  (['CONFIRMED', 'TECHNICIAN_ASSIGNED', 'TECHNICIAN_EN_ROUTE'] as BookingStatus[]).includes(booking.booking_status) && !booking.start_otp_verified;
+  (['CONFIRMED', 'TECHNICIAN_ASSIGNED', 'TECHNICIAN_EN_ROUTE'] as BookingStatus[]).includes(booking.booking_status) && booking.start_otp_verified === false;
 
 /** Status name for a booking, including the in-between job steps. */
 export function progressLabel(booking: Progress) {

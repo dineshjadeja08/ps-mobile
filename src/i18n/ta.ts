@@ -166,6 +166,8 @@ export const TA: Record<string, string> = {
   'Effective {effective} · Last updated {updated}': 'நடைமுறை {effective} · கடைசியாகப் புதுப்பித்தது {updated}', 'This document is available in English.': 'இந்த ஆவணம் ஆங்கிலத்தில் கிடைக்கிறது.',
   'Sign out': 'வெளியேறு',
   // Technician job flow
+  'Service OTP isn’t available for this booking yet. Please contact support.': 'இந்த முன்பதிவுக்கு சேவை OTP இன்னும் கிடைக்கவில்லை. ஆதரவைத் தொடர்பு கொள்ளவும்.',
+  'Your OTP is being generated. It will appear here shortly.': 'உங்கள் OTP உருவாக்கப்படுகிறது. விரைவில் இங்கே தோன்றும்.',
   'Booked': 'பதிவு செய்யப்பட்டது',
   'Accepted': 'ஏற்றுக்கொண்டார்',
   'On the way': 'வந்துகொண்டிருக்கிறார்',
