@@ -9,8 +9,8 @@ import { tr, useLanguage } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 const services = [
-  ['ac', 'AC'], ['washing-machine', 'Washer'], ['refrigerator', 'Fridge'], ['water-purifier', 'Purifier'],
-  ['tv', 'TV'], ['geyser', 'Geyser'], ['water-tank', 'Water tank'], ['sofa', 'Sofa'],
+  ['ac', 'AC'], ['washing-machine', 'Washer'], ['refrigerator', 'Fridge'], ['water-tank', 'Water tank'],
+  ['tv', 'TV'], ['geyser', 'Geyser'], ['water-purifier', 'Purifier'], ['cctv', 'CCTV'],
 ] as const;
 
 export default function OnboardingScreen() {

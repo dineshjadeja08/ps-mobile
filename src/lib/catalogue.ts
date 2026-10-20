@@ -2,7 +2,7 @@
  * The services Purple Squad offers in the app, in display order. Anything else the
  * backend returns (general cleaning, plumbing, electrician, pest control, …) is hidden.
  */
-export const OFFERED = ['water-tank', 'sofa', 'mosquito-net', 'ac', 'washing-machine', 'refrigerator', 'water-purifier', 'tv', 'geyser', 'microwave', 'dishwasher', 'chimney', 'cctv'] as const;
+export const OFFERED = ['ac', 'washing-machine', 'refrigerator', 'water-tank', 'tv', 'geyser', 'water-purifier', 'cctv', 'microwave', 'dishwasher', 'sofa', 'mosquito-net', 'chimney'] as const;
 export type ApplianceKey = (typeof OFFERED)[number];
 
 // Checked in order; the first match wins (e.g. water tank before water purifier, dishwasher before washing machine).
