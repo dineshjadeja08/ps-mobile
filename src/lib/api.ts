@@ -1,6 +1,6 @@
 import { applianceFor, isVisibleInApp, offeredRank, serviceKey } from '@/lib/catalogue';
 import { sessionStorage } from '@/lib/session';
-import type { Address, AddressInput, AddressSuggestion, ApiErrorBody, AuthResponse, Booking, Cart, FAQ, NormalizedLocation, OtpSendResponse, Paginated, PaymentOrder, ProfileUpdate, PublicServiceArea, Service, ServiceAreaCheck, ServiceCategory, TimeSlot, User } from '@/types/api';
+import type { Address, AddressInput, AddressSuggestion, ApiErrorBody, AuthResponse, Booking, Cart, FAQ, NormalizedLocation, OtpSendResponse, Paginated, PaymentOrder, ProfileUpdate, PublicServiceArea, Service, ServiceAreaCheck, ServiceCategory, StartOtp, TimeSlot, User } from '@/types/api';
 
 const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:8000').replace(/\/$/, '');
 export class ApiError extends Error { constructor(public status: number, message: string, public code?: string, public details?: unknown) { super(message); } }
@@ -60,6 +60,7 @@ export const api = {
   bookings: {
     list: () => apiRequest<Paginated<Booking>>('/api/v1/bookings/', { auth: true }), get: (id: string) => apiRequest<Booking>(`/api/v1/bookings/${id}/`, { auth: true }),
     create: (body: Record<string, unknown>, key: string) => apiRequest<Booking>('/api/v1/bookings/', { method: 'POST', auth: true, headers: { 'Idempotency-Key': key }, body: JSON.stringify(body) }),
+    startOtp: (id: string) => apiRequest<StartOtp>(`/api/v1/bookings/${id}/start-otp/`, { auth: true }),
     cancel: (id: string, notes = '') => apiRequest<Booking>(`/api/v1/bookings/${id}/cancel/`, { method: 'POST', auth: true, body: JSON.stringify({ notes }) }),
   },
   payments: {
