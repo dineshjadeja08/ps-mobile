@@ -2,9 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Dimensions, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ToastAndroid } from 'react-native';
-import { ServiceCard, serviceImage, serviceImageFit } from '@/components/service-card';
+import { CartControl, ChooseButton } from '@/components/cart-control';
+import { serviceImage, serviceImageFit } from '@/components/service-card';
 import { Screen } from '@/components/ui/screen';
 import { LoadingState, MessageState } from '@/components/ui/states';
 import { ServiceCardSkeleton } from '@/components/ui/skeleton';
@@ -15,6 +16,8 @@ import { useT, tr } from '@/i18n';
 import { useAuth } from '@/stores/auth';
 import { useServiceLocation } from '@/stores/location';
 import { goToTab } from '@/lib/navigation';
+import { groupFamilies } from '@/lib/families';
+import type { Service } from '@/types/api';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 const POPULAR_SEARCHES = ['AC service', 'Washing machine', 'Fridge repair', 'Water tank cleaning', 'Sofa repair', 'Chimney'];
@@ -62,11 +65,10 @@ export default function HomeScreen() {
     if (flagged.length) return flagged.slice(0, 8);
     return services.filter((item) => MOST_BOOKED_HINTS.some((hint) => `${item.slug} ${item.category.slug}`.includes(hint))).slice(0, 8);
   }, [popular.data, services]);
-  const trending = useMemo(() => (mostBooked.length ? mostBooked : services).slice(0, 4), [mostBooked, services]);
 
   const groups = useMemo(() => groupsIn(services), [services]);
   const openService = (slug: string) => { setSearchFocused(false); router.push({ pathname: '/service/[slug]', params: { slug } }); };
-  const openGroup = (group: ApplianceKey) => { setSearchFocused(false); goToTab({ pathname: '/(tabs)/categories', params: { group } }); };
+  const openGroup = (group: ApplianceKey) => { setSearchFocused(false); router.push({ pathname: '/category/[group]', params: { group } }); };
   const showPanel = searchFocused || Boolean(term);
 
   // Android Back on Home: close the search panel first, then ask for a second press before leaving the app.
@@ -84,30 +86,26 @@ export default function HomeScreen() {
     return () => subscription.remove();
   }, [showPanel]));
 
+  // Rotating hint in the search box, like the design ("Search for 'AC service'").
+  const [hintIndex, setHintIndex] = useState(0);
+  useEffect(() => { const timer = setInterval(() => setHintIndex((index) => (index + 1) % POPULAR_SEARCHES.length), 2500); return () => clearInterval(timer); }, []);
+  const [place, ...rest] = (location?.address || '').split(',');
+  const sections = useMemo(() => groups.slice(0, 4).map((key) => ({ key, families: groupFamilies(services.filter((item) => serviceKey(item) === key)).slice(0, 6) })).filter((section) => section.families.length), [groups, services]);
+
   return <Screen refreshing={categories.isRefetching || allServices.isRefetching} onRefresh={() => void Promise.all([categories.refetch(), allServices.refetch(), popular.refetch()])}>
     <View style={styles.topbar}>
-      <View style={styles.locationBlock}>
-        <View style={styles.locationLine}><Ionicons name="location" size={18} color={colors.primary} /><Text style={styles.locationLabel}>{t('serviceLocation').toUpperCase()}</Text></View>
-        <Pressable onPress={() => router.push('/location-search')} style={styles.addressButton}><Text numberOfLines={1} style={styles.address}>{location?.address || t('chooseLocation')}</Text><Ionicons name="chevron-down" size={16} color={colors.heading} /></Pressable>
-      </View>
-      <Pressable accessibilityLabel={tr('Open cart')} onPress={() => router.push(user ? '/cart' : { pathname: '/login', params: { returnTo: '/cart' } })} style={styles.cartButton}><Ionicons name="bag-handle-outline" size={22} color={colors.heading} />{cart.data?.count ? <View style={styles.cartBadge}><Text style={styles.cartBadgeText}>{cart.data.count > 9 ? '9+' : cart.data.count}</Text></View> : null}</Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={tr('Change location')} onPress={() => router.push('/location-search')} style={styles.locationBlock}>
+        <View style={styles.locationLine}><Text numberOfLines={1} style={styles.locationTitle}>{location ? place.trim() : t('chooseLocation')}</Text><Ionicons name="chevron-down" size={18} color={colors.heading} /></View>
+        <Text numberOfLines={1} style={styles.address}>{location ? (rest.join(',').trim() || tr('Pincode {pincode}', { pincode: location.pincode })) : tr('Set your service location')}</Text>
+      </Pressable>
+      <Pressable accessibilityLabel={tr('Open cart')} onPress={() => router.push(user ? '/cart' : { pathname: '/login', params: { returnTo: '/cart' } })} style={styles.roundButton}><Ionicons name="cart-outline" size={21} color={colors.heading} />{cart.data?.count ? <View style={styles.cartBadge}><Text style={styles.cartBadgeText}>{cart.data.count > 9 ? '9+' : cart.data.count}</Text></View> : null}</Pressable>
+      <Pressable accessibilityLabel={t('account')} onPress={() => goToTab('/(tabs)/account')} style={styles.roundButton}><Ionicons name="person-outline" size={20} color={colors.heading} /></Pressable>
     </View>
-
-    {area.data ? <Text style={[styles.areaMessage, { color: area.data.is_supported ? colors.success : colors.danger }]}>{area.data.is_supported ? `${t('availableIn')} ${area.data.service_area?.name ?? postalCode}` : t('unavailableArea')}</Text> : null}
-
-    {!showPanel ? <View style={styles.hero}>
-      <Image source={require('../../../assets/images/home-hero.jpg')} contentFit="cover" contentPosition="right" style={styles.heroImage} />
-      <View style={styles.heroShade} />
-      <View style={styles.heroCopy}>
-        <Text style={styles.heroEyebrow}>{tr('PURPLE SQUAD HOME CARE')}</Text>
-        <Text style={styles.heroTitle}>{tr('Expert service,')}{`\n`}{tr('right at your doorstep.')}</Text>
-        <View style={styles.heroTrust}><Ionicons name="shield-checkmark" size={15} color={colors.white} /><Text style={styles.heroTrustText}>{tr('Verified professionals · Clear pricing')}</Text></View>
-      </View>
-    </View> : null}
+    {area.data && !area.data.is_supported ? <Text style={styles.areaMessage}>{t('unavailableArea')}</Text> : null}
 
     <View style={[styles.searchBox, showPanel && styles.searchBoxActive]}>
-      {showPanel ? <Pressable accessibilityLabel={tr('Close search')} hitSlop={10} onPress={() => { setSearch(''); setSearchFocused(false); Keyboard.dismiss(); }}><Ionicons name="arrow-back" size={21} color={colors.primary} /></Pressable> : <Ionicons name="search" size={21} color={colors.muted} />}
-      <TextInput value={search} onChangeText={setSearch} onFocus={() => setSearchFocused(true)} placeholder={t('searchPlaceholder')} placeholderTextColor={colors.muted} style={styles.searchInput} returnKeyType="search" />
+      {showPanel ? <Pressable accessibilityLabel={tr('Close search')} hitSlop={10} onPress={() => { setSearch(''); setSearchFocused(false); Keyboard.dismiss(); }}><Ionicons name="arrow-back" size={21} color={colors.heading} /></Pressable> : <Ionicons name="search-outline" size={20} color={colors.body} />}
+      <TextInput value={search} onChangeText={setSearch} onFocus={() => setSearchFocused(true)} placeholder={tr('Search for ‘{term}’', { term: tr(POPULAR_SEARCHES[hintIndex]) })} placeholderTextColor={colors.body} style={styles.searchInput} returnKeyType="search" />
       {search ? <Pressable accessibilityLabel={tr('Clear search')} hitSlop={10} onPress={() => setSearch('')}><Ionicons name="close-circle" size={20} color={colors.muted} /></Pressable> : null}
     </View>
 
@@ -119,104 +117,116 @@ export default function HomeScreen() {
       </> : allServices.isLoading ? <ServiceCardSkeleton count={1} /> : suggestions.services.length || suggestions.groups.length ? <>
         {suggestions.groups.map((key) => <SuggestionRow key={key} title={tr(GROUP_LABELS[key])} subtitle={tr('Category · see all services')} art={<ApplianceArt appliance={key} size={20} style={styles.rowArt} />} onPress={() => openGroup(key)} />)}
         {suggestions.services.map((service) => <SuggestionRow key={service.id} title={service.name} subtitle={`${service.category.name} · ${t('startsAt')} ${money(service.effective_price)}`} art={<ApplianceArt appliance={serviceKey(service)} size={20} style={styles.rowArt} />} onPress={() => openService(service.slug)} />)}
-      </> : <MessageState title={t('noMatches')} message={t('tryAnother')} actionLabel={tr('Browse all services')} onAction={() => router.push('/all-categories')} />}
+      </> : <MessageState title={t('noMatches')} message={t('tryAnother')} actionLabel={tr('Browse all services')} onAction={() => goToTab('/(tabs)/categories')} />}
     </View> : <>
-      <SectionTitle title={tr('Our Services')} action={t('seeAll')} onPress={() => router.push('/all-categories')} />
+      <Pressable accessibilityRole="button" onPress={() => goToTab('/(tabs)/categories')} style={styles.banner}>
+        <View style={styles.bannerCopy}>
+          <Text style={styles.bannerTitle}>{tr('Smart appliance care')}</Text>
+          <Text style={styles.bannerText}>{tr('Verified experts at your doorstep')}</Text>
+          <View style={styles.bannerCta}><Text style={styles.bannerCtaText}>{tr('Book now')}</Text></View>
+        </View>
+        <Image source={require('../../../assets/services/ac.jpg')} contentFit="cover" style={styles.bannerImage} />
+      </Pressable>
+
       {allServices.isLoading ? <LoadingState /> : allServices.isError ? <MessageState title={tr('Couldn’t load services')} message={allServices.error.message} actionLabel={tr('Retry')} onAction={() => void allServices.refetch()} /> : <View style={styles.categoryGrid}>
-        {groups.slice(0, 7).map((key) => <Pressable key={key} onPress={() => openGroup(key)} style={styles.category}>
+        {groups.map((key) => <Pressable key={key} accessibilityRole="button" onPress={() => openGroup(key)} style={({ pressed }) => [styles.category, pressed && styles.pressed]}>
           <ApplianceArt appliance={key} size={30} style={styles.categoryArt} />
           <Text numberOfLines={2} style={styles.categoryName}>{tr(GROUP_LABELS[key])}</Text>
         </Pressable>)}
-        <Pressable onPress={() => router.push('/all-categories')} style={styles.category}><View style={styles.categoryArt}><Ionicons name="grid-outline" size={29} color={colors.primary} /></View><Text style={styles.categoryName}>{t('viewAll')}</Text></Pressable>
       </View>}
 
       {mostBooked.length ? <>
         <SectionTitle title={tr('Most booked services')} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={BANNER_WIDTH + spacing.md} decelerationRate="fast" contentContainerStyle={styles.banners} style={styles.bannerScroll}>
-          {mostBooked.map((service, index) => <Pressable key={service.id} accessibilityRole="button" onPress={() => openService(service.slug)} style={({ pressed }) => [styles.banner, { backgroundColor: BANNER_COLORS[index % BANNER_COLORS.length] }, pressed && styles.bannerPressed]}>
-            <View style={styles.bannerCopy}>
-              <Text style={styles.bannerEyebrow}>{index === 0 ? tr('MOST BOOKED') : tr('POPULAR')}</Text>
-              <Text numberOfLines={2} style={styles.bannerTitle}>{service.name}</Text>
-              <Text style={styles.bannerPrice}>{t('startsAt')} {money(service.effective_price)}</Text>
-              <View style={styles.bannerCta}><Text style={styles.bannerCtaText}>{tr('Book now')}</Text><Ionicons name="arrow-forward" size={13} color={colors.primary} /></View>
-            </View>
-            <Image source={serviceImage(service)} contentFit={serviceImageFit(service)} transition={150} style={styles.bannerImage} />
-          </Pressable>)}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards} style={styles.cardScroll}>
+          {mostBooked.map((service) => <ProductCard key={service.id} service={service} onPress={() => openService(service.slug)} />)}
         </ScrollView>
       </> : null}
 
-      <View style={styles.assurance}><Assurance icon="shield-checkmark-outline" label={t('verifiedPros')} /><Assurance icon="pricetag-outline" label={t('upfrontPrice')} /><Assurance icon="calendar-outline" label={t('easyBooking')} /></View>
-      <SectionTitle title={tr('Trending Near You')} action={t('seeAll')} onPress={() => goToTab('/(tabs)/trending')} />
-      {allServices.isLoading ? <ServiceCardSkeleton /> : allServices.isError ? <MessageState title={tr('Couldn’t load services')} message={allServices.error.message} actionLabel={tr('Retry')} onAction={() => void allServices.refetch()} /> : trending.map((service) => <ServiceCard key={service.id} service={service} />)}
+      {sections.map(({ key, families }) => <View key={key} style={styles.section}>
+        <SectionTitle title={tr(GROUP_LABELS[key])} action={t('seeAll')} onPress={() => openGroup(key)} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards} style={styles.cardScroll}>
+          {families.map((family) => <ProductCard key={family.key} service={family.cheapest} title={family.title} from={family.options.length > 1} onPress={() => openService(family.cheapest.slug)} />)}
+        </ScrollView>
+      </View>)}
+
+      <View style={styles.promise}>
+        <Text style={styles.promiseTitle}>{tr('The Purple Squad promise')}</Text>
+        <PromiseRow icon="shield-checkmark-outline" label={t('verifiedPros')} />
+        <PromiseRow icon="pricetag-outline" label={t('upfrontPrice')} />
+        <PromiseRow icon="calendar-outline" label={t('easyBooking')} />
+      </View>
     </>}
   </Screen>;
 }
 
-const BANNER_WIDTH = Math.min(Dimensions.get('window').width * 0.8, 340);
-const BANNER_COLORS = [colors.primary, '#3F1D7A', '#B4510F', '#1F5F4A'];
-
+/** Design's product card: picture tile, name, price and an outlined Add button. */
+function ProductCard({ service, title, from, onPress }: { service: Service; title?: string; from?: boolean; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+    <Image source={serviceImage(service)} contentFit={serviceImageFit(service)} transition={150} style={styles.cardImage} />
+    <Text numberOfLines={2} style={styles.cardTitle}>{title ?? service.name}</Text>
+    <Text style={styles.cardPrice}>{from ? `${tr('Starts at')} ` : ''}{money(service.effective_price)}</Text>
+    {from ? <ChooseButton onPress={onPress} style={styles.cardAdd} /> : <CartControl service={service} style={styles.cardAdd} />}
+  </Pressable>;
+}
 function SuggestionRow({ title, subtitle, art, onPress }: { title: string; subtitle: string; art: ReactNode; onPress: () => void }) {
-  return <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>{art}<View style={styles.rowCopy}><Text numberOfLines={1} style={styles.rowTitle}>{title}</Text><Text numberOfLines={1} style={styles.rowSubtitle}>{subtitle}</Text></View><Ionicons name="chevron-forward" size={18} color={colors.muted} /></Pressable>;
+  return <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>{art}<View style={styles.rowCopy}><Text numberOfLines={1} style={styles.rowTitle}>{title}</Text><Text numberOfLines={1} style={styles.rowSubtitle}>{subtitle}</Text></View><Ionicons name="chevron-forward" size={18} color={colors.muted} /></Pressable>;
 }
 function SectionTitle({ title, action, onPress }: { title: string; action?: string; onPress?: () => void }) {
   return <View style={styles.sectionTitle}><Text style={styles.sectionText}>{title}</Text>{action ? <Pressable hitSlop={8} onPress={onPress}><Text style={styles.action}>{action}</Text></Pressable> : null}</View>;
 }
-function Assurance({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: string }) {
-  return <View style={styles.assuranceItem}><Ionicons name={icon} size={21} color={colors.primary} /><Text style={styles.assuranceText}>{label}</Text></View>;
+function PromiseRow({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: string }) {
+  return <View style={styles.promiseRow}><Ionicons name={icon} size={20} color={colors.primary} /><Text style={styles.promiseText}>{label}</Text></View>;
 }
 
+const CARD_WIDTH = Math.min(Dimensions.get('window').width * 0.38, 160);
 const styles = StyleSheet.create({
   topbar: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   locationBlock: { flex: 1, minWidth: 0 },
   locationLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  locationLabel: { color: colors.primary, fontFamily: typography.extrabold, fontSize: 9, letterSpacing: 1 },
-  addressButton: { maxWidth: '92%', flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2 },
-  address: { maxWidth: '90%', color: colors.heading, fontFamily: typography.bold, fontSize: 15 },
-  cartButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.white, shadowColor: '#251436', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
-  cartBadge: { position: 'absolute', top: -3, right: -2, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.background },
-  cartBadgeText: { color: colors.white, fontFamily: typography.extrabold, fontSize: 8 },
-  areaMessage: { marginTop: -10, fontFamily: typography.semibold, fontSize: 11 },
-  hero: { position: 'relative', height: 176, overflow: 'hidden', borderRadius: 22, backgroundColor: '#261432' },
-  heroImage: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-  heroShade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(24,10,35,0.48)' },
-  heroCopy: { flex: 1, justifyContent: 'center', paddingHorizontal: 20, paddingBottom: 12 },
-  heroEyebrow: { color: '#E5D1FF', fontFamily: typography.extrabold, fontSize: 9, letterSpacing: 1.2 },
-  heroTitle: { marginTop: 7, color: colors.white, fontFamily: typography.extrabold, fontSize: 23, lineHeight: 29, letterSpacing: -0.4 },
-  heroTrust: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
-  heroTrustText: { color: colors.white, fontFamily: typography.semibold, fontSize: 10 },
-  searchBox: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: -42, marginHorizontal: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.white, borderWidth: 1, borderColor: '#E1DFE7', shadowColor: '#21112E', shadowOpacity: 0.13, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 5 },
-  searchBoxActive: { marginTop: 0, marginHorizontal: 0, borderColor: colors.primary },
+  locationTitle: { flexShrink: 1, color: colors.heading, fontFamily: typography.bold, fontSize: 20 },
+  address: { marginTop: 2, color: colors.body, fontFamily: typography.regular, fontSize: 13 },
+  roundButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
+  cartBadge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.white },
+  cartBadgeText: { color: colors.white, fontFamily: typography.bold, fontSize: 9 },
+  areaMessage: { marginTop: -8, color: colors.danger, fontFamily: typography.medium, fontSize: 12 },
+  searchBox: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, borderRadius: radius.button, borderWidth: 1.5, borderColor: '#DCDCE0', backgroundColor: colors.white },
+  searchBoxActive: { borderColor: colors.primary },
+  searchInput: { flex: 1, color: colors.heading, fontFamily: typography.regular, fontSize: 16 },
   panel: { gap: spacing.sm },
   panelTitle: { marginTop: spacing.sm, color: colors.muted, fontFamily: typography.bold, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.md, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
-  chipText: { color: colors.heading, fontFamily: typography.semibold, fontSize: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.sm, borderRadius: radius.button, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
-  rowPressed: { opacity: 0.6 },
-  rowArt: { width: 46, height: 46, borderRadius: 12 },
+  chipText: { color: colors.heading, fontFamily: typography.medium, fontSize: 13 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: colors.border },
+  pressed: { opacity: 0.7 },
+  rowArt: { width: 46, height: 46, borderRadius: radius.button },
   rowCopy: { flex: 1, minWidth: 0 },
-  rowTitle: { color: colors.heading, fontFamily: typography.bold, fontSize: 14 },
+  rowTitle: { color: colors.heading, fontFamily: typography.medium, fontSize: 15 },
   rowSubtitle: { marginTop: 2, color: colors.body, fontFamily: typography.regular, fontSize: 12 },
-  bannerScroll: { marginHorizontal: -spacing.lg },
-  banners: { gap: spacing.md, paddingHorizontal: spacing.lg },
-  banner: { width: BANNER_WIDTH, minHeight: 148, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: 22, overflow: 'hidden' },
-  bannerPressed: { opacity: 0.88, transform: [{ scale: 0.99 }] },
-  bannerCopy: { flex: 1, minWidth: 0, gap: 4 },
-  bannerEyebrow: { color: 'rgba(255,255,255,0.75)', fontFamily: typography.extrabold, fontSize: 9, letterSpacing: 1.2 },
-  bannerTitle: { color: colors.white, fontFamily: typography.extrabold, fontSize: 18, lineHeight: 23 },
-  bannerPrice: { color: 'rgba(255,255,255,0.9)', fontFamily: typography.semibold, fontSize: 12 },
-  bannerCta: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6, paddingHorizontal: spacing.md, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.white },
-  bannerCtaText: { color: colors.primary, fontFamily: typography.bold, fontSize: 12 },
-  bannerImage: { width: 96, height: 96, borderRadius: 18, backgroundColor: '#F4F4F4' },
-  searchInput: { flex: 1, color: colors.heading, fontFamily: typography.regular, fontSize: 14 },
-  sectionTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.xs },
-  sectionText: { color: colors.heading, fontFamily: typography.extrabold, fontSize: 20, letterSpacing: -0.3 },
-  action: { color: colors.primary, fontFamily: typography.bold, fontSize: 12 },
-  categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: spacing.sm, borderRadius: radius.card, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
-  category: { width: '25%', alignItems: 'center', gap: 6, paddingHorizontal: 3, paddingVertical: 9 },
-  categoryArt: { width: 60, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: colors.primarySoft },
-  categoryName: { minHeight: 28, color: colors.heading, fontFamily: typography.semibold, fontSize: 10, lineHeight: 14, textAlign: 'center' },
-  assurance: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: spacing.md, paddingHorizontal: spacing.sm, borderRadius: 16, backgroundColor: colors.primarySoft },
-  assuranceItem: { flex: 1, alignItems: 'center', gap: 5 },
-  assuranceText: { color: colors.heading, fontFamily: typography.semibold, fontSize: 10 },
+  banner: { minHeight: 150, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', borderRadius: 6, backgroundColor: colors.deep },
+  bannerCopy: { flex: 1, gap: spacing.sm, padding: spacing.xl, paddingRight: 0 },
+  bannerTitle: { color: colors.white, fontFamily: typography.bold, fontSize: 22, lineHeight: 28 },
+  bannerText: { color: 'rgba(255,255,255,0.85)', fontFamily: typography.regular, fontSize: 13 },
+  bannerCta: { alignSelf: 'flex-start', marginTop: spacing.xs, paddingHorizontal: 22, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: colors.white },
+  bannerCtaText: { color: colors.heading, fontFamily: typography.medium, fontSize: 15 },
+  bannerImage: { width: 112, height: 112, marginRight: spacing.lg, borderRadius: radius.card },
+  categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.lg, marginHorizontal: -4 },
+  category: { width: '25%', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
+  categoryArt: { width: '100%', aspectRatio: 1, borderRadius: radius.card, backgroundColor: colors.tile },
+  categoryName: { minHeight: 30, color: colors.heading, fontFamily: typography.regular, fontSize: 12, lineHeight: 15, textAlign: 'center' },
+  section: { gap: 18 },
+  sectionTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm },
+  sectionText: { flex: 1, color: colors.heading, fontFamily: typography.bold, fontSize: 22 },
+  action: { color: colors.primary, fontFamily: typography.medium, fontSize: 15 },
+  cardScroll: { marginHorizontal: -spacing.lg },
+  cards: { gap: spacing.lg, paddingHorizontal: spacing.lg },
+  card: { width: CARD_WIDTH, gap: 6 },
+  cardImage: { width: CARD_WIDTH, height: CARD_WIDTH * 0.82, borderRadius: radius.card, backgroundColor: colors.tileWarm },
+  cardTitle: { minHeight: 38, marginTop: 2, color: colors.heading, fontFamily: typography.regular, fontSize: 15, lineHeight: 19 },
+  cardPrice: { color: colors.heading, fontFamily: typography.medium, fontSize: 14 },
+  cardAdd: { alignSelf: 'flex-start', marginTop: 4 },
+  promise: { gap: spacing.md, marginTop: spacing.sm, padding: spacing.xl, borderRadius: radius.card, backgroundColor: colors.primarySoft },
+  promiseTitle: { color: colors.heading, fontFamily: typography.bold, fontSize: 20 },
+  promiseRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  promiseText: { color: colors.heading, fontFamily: typography.regular, fontSize: 15 },
 });

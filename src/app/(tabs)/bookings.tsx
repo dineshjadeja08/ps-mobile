@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -5,7 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { MessageState } from '@/components/ui/states';
 import { RowSkeleton } from '@/components/ui/skeleton';
-import { api, money } from '@/lib/api';
+import { api } from '@/lib/api';
+import { ApplianceArt } from '@/components/category-art';
+import { applianceFor } from '@/lib/catalogue';
 import { useAuth } from '@/stores/auth';
 import { bookingStatusLabel, formatDate, formatSlot } from '@/lib/format';
 import { tr } from '@/i18n';
@@ -16,10 +19,36 @@ import { colors, radius, spacing, typography } from '@/theme/tokens';
 export default function BookingsScreen() {
   const user = useAuth((state) => state.user);
   const bookings = useQuery({ queryKey: ['bookings'], queryFn: api.bookings.list, enabled: Boolean(user) });
-  if (!user) return <Screen title={tr('Your bookings')} subtitle={tr('Sign in to see upcoming visits, status updates and receipts.')}><Button onPress={() => router.push({ pathname: '/login', params: { returnTo: '/(tabs)/bookings' } })}>{tr('Sign in')}</Button></Screen>;
-  return <Screen title={tr('Your bookings')} subtitle={tr('Track your upcoming and past services.')} refreshing={bookings.isRefetching} onRefresh={() => void bookings.refetch()}>
-    {bookings.isLoading ? <RowSkeleton /> : bookings.isError ? <MessageState title={tr('Couldn’t load bookings')} message={bookings.error.message} actionLabel={tr('Retry')} onAction={() => void bookings.refetch()} /> : bookings.data?.results.length ? bookings.data.results.map((booking) => <Pressable key={booking.id} onPress={() => router.push({ pathname: '/booking/[id]', params: { id: booking.id } })} style={styles.card}><View style={styles.top}><View style={{ flex: 1 }}><Text style={styles.service}>{booking.service.name}</Text><Text style={styles.number}>{booking.booking_number}</Text></View><Status booking={booking} /></View><Text style={styles.date}>{formatDate(booking.service_date)} · {formatSlot(booking.time_slot.start_time, booking.time_slot.end_time)}</Text><View style={styles.total}><Text style={styles.meta}>{tr('Total')}</Text><Text style={styles.price}>{money(booking.total_amount)}</Text></View></Pressable>) : <MessageState title={tr('No bookings yet')} message={tr('Choose a service and your preferred time to create your first booking.')} actionLabel={tr('Browse services')} onAction={() => router.push('/(tabs)/categories')} />}
+  if (!user) return <Screen title={tr('My Orders')} subtitle={tr('Sign in to see upcoming visits, status updates and receipts.')}><Button onPress={() => router.push({ pathname: '/login', params: { returnTo: '/(tabs)/bookings' } })}>{tr('Sign in')}</Button></Screen>;
+  return <Screen title={tr('My Orders')} refreshing={bookings.isRefetching} onRefresh={() => void bookings.refetch()}>
+    {bookings.isLoading ? <RowSkeleton /> : bookings.isError ? <MessageState title={tr('Couldn’t load bookings')} message={bookings.error.message} actionLabel={tr('Retry')} onAction={() => void bookings.refetch()} /> : bookings.data?.results.length ? bookings.data.results.map((booking) => <OrderCard key={booking.id} booking={booking} />) : <MessageState title={tr('No bookings yet')} message={tr('Choose a service and your preferred time to create your first booking.')} actionLabel={tr('Browse services')} onAction={() => router.push('/(tabs)/categories')} />}
   </Screen>;
 }
-function Status({ booking }: { booking: Booking }) { return <Text style={styles.status}>{progressLabel(booking) ?? bookingStatusLabel(booking.booking_status)}</Text>; }
-const styles = StyleSheet.create({ card: { gap: spacing.md, padding: spacing.lg, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card }, top: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }, service: { color: colors.heading, fontFamily: typography.bold, fontSize: 17 }, number: { marginTop: 3, color: colors.body, fontFamily: typography.medium, fontSize: 12 }, status: { maxWidth: 130, paddingHorizontal: 9, paddingVertical: 6, borderRadius: radius.pill, overflow: 'hidden', backgroundColor: colors.primarySoft, color: colors.primary, fontFamily: typography.bold, fontSize: 9 }, date: { color: colors.body, fontFamily: typography.medium, fontSize: 13 }, total: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: spacing.md, borderTopWidth: 1, borderColor: colors.border }, meta: { color: colors.body, fontFamily: typography.medium, fontSize: 12 }, price: { color: colors.heading, fontFamily: typography.extrabold, fontSize: 18 } });
+
+const CLOSED = ['COMPLETED', 'CLOSED', 'CANCELLED', 'REFUNDED', 'REFUND_PENDING', 'PAYMENT_FAILED'];
+function OrderCard({ booking }: { booking: Booking }) {
+  const closed = CLOSED.includes(booking.booking_status);
+  const key = applianceFor(booking.service);
+  return <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/booking/[id]', params: { id: booking.id } })} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+    <ApplianceArt appliance={key} size={28} style={styles.art} />
+    <View style={styles.copy}>
+      <Text numberOfLines={1} style={[styles.status, closed ? styles.statusClosed : styles.statusOpen]}>{(progressLabel(booking) ?? bookingStatusLabel(booking.booking_status)).toUpperCase()}</Text>
+      <Text numberOfLines={1} style={styles.service}>{booking.service.name}</Text>
+      <View style={styles.meta}><Ionicons name="person-outline" size={13} color={colors.body} /><Text numberOfLines={1} style={styles.metaText}>{booking.technician?.name || tr('Not yet assigned')}</Text></View>
+      <View style={styles.meta}><Ionicons name="calendar-outline" size={13} color={colors.body} /><Text style={styles.metaText}>{formatDate(booking.service_date)} · {formatSlot(booking.time_slot.start_time, booking.time_slot.end_time)}</Text></View>
+    </View>
+    <Ionicons name="chevron-forward" size={20} color={colors.heading} />
+  </Pressable>;
+}
+const styles = StyleSheet.create({
+  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
+  pressed: { opacity: 0.7 },
+  art: { width: 76, height: 76, borderRadius: radius.card, backgroundColor: colors.tile },
+  copy: { flex: 1, minWidth: 0, gap: 4 },
+  status: { alignSelf: 'flex-start', maxWidth: '100%', overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, fontFamily: typography.medium, fontSize: 11, letterSpacing: 0.3 },
+  statusOpen: { color: colors.success, backgroundColor: colors.successSoft },
+  statusClosed: { color: colors.primary, backgroundColor: colors.primarySoft },
+  service: { color: colors.heading, fontFamily: typography.bold, fontSize: 16 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  metaText: { flex: 1, color: colors.body, fontFamily: typography.regular, fontSize: 12 },
+});
