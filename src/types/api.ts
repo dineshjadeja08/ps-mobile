@@ -8,7 +8,7 @@ export type OtpSendResponse = { message?: string; expires_in_seconds?: number; r
 export type ServiceCategory = { id: UUID; name: string; slug: string; description: string; image_url?: string; display_order: number };
 export type Service = {
   id: UUID; category: ServiceCategory; name: string; slug: string; short_description: string;
-  description?: string; whats_included: string; whats_excluded?: string; important_notes?: string;
+  description?: string; whats_included: string; landing_group?: string; whats_excluded?: string; important_notes?: string;
   base_price: string; selling_price: string | null; effective_price: string;
   advance_payment_type: 'FIXED' | 'PERCENTAGE'; advance_payment_value: string; advance_amount: string;
   training_fee: string; training_fee_per_unit: boolean; estimated_duration_minutes: number;
@@ -58,6 +58,8 @@ export type BookingTechnician = { name: string; phone: string; photo_url: string
 export type StartOtp = { otp: string; verified: boolean; verified_at: string | null };
 export type PaymentOrder = { payment_id: UUID; booking_id: UUID; provider_order_id: string; amount: string; amount_paise: number; currency: string; key_id: string };
 export type ProfileUpdate = { first_name?: string; last_name?: string; email?: string; display_name?: string; alternate_phone?: string };
+/** A customer's review of a service (the customer's identity is not shown in the app). */
+export type ServiceReview = { id: UUID; rating: number; comment: string; created_at: string };
 export type FAQ = { id: UUID; question: string; answer: string; display_order: number; category: UUID | null; service: UUID | null };
 export type CartItem = {
   id: UUID; slug: string; name: string; price: string; advance: string; available: boolean;

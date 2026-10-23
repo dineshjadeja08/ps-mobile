@@ -9,7 +9,7 @@ import { tr } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 export default function FaqScreen() {
-  const query = useQuery({ queryKey: ['faqs'], queryFn: api.faqs }); const [open, setOpen] = useState<string | null>(null);
+  const query = useQuery({ queryKey: ['faqs'], queryFn: () => api.faqs() }); const [open, setOpen] = useState<string | null>(null);
   return <Screen title={tr('Frequently asked questions')} subtitle={tr('Answers managed by Purple Squad support.')} refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
     {query.isLoading ? <LoadingState /> : query.isError ? <MessageState title={tr('Couldn’t load FAQs')} message={query.error.message} actionLabel={tr('Retry')} onAction={() => void query.refetch()} /> : query.data?.length ? query.data.map((item) => <Pressable key={item.id} onPress={() => setOpen(open === item.id ? null : item.id)} style={styles.card}><View style={styles.row}><Text style={styles.question}>{item.question}</Text><Ionicons name={open === item.id ? 'remove' : 'add'} size={21} color={colors.primary} /></View>{open === item.id ? <Text style={styles.answer}>{item.answer}</Text> : null}</Pressable>) : <MessageState title={tr('No FAQs published')} message={tr('Contact support and we’ll help you directly.')} />}
   </Screen>;

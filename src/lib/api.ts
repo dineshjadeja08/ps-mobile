@@ -1,6 +1,6 @@
 import { applianceFor, isVisibleInApp, offeredRank, serviceKey } from '@/lib/catalogue';
 import { sessionStorage } from '@/lib/session';
-import type { Address, AddressInput, AddressSuggestion, ApiErrorBody, AuthResponse, Booking, Cart, FAQ, NormalizedLocation, OtpSendResponse, Paginated, PaymentOrder, ProfileUpdate, PublicServiceArea, Service, ServiceAreaCheck, ServiceCategory, StartOtp, TimeSlot, User } from '@/types/api';
+import type { Address, AddressInput, AddressSuggestion, ApiErrorBody, AuthResponse, Booking, Cart, FAQ, NormalizedLocation, OtpSendResponse, Paginated, PaymentOrder, ProfileUpdate, PublicServiceArea, Service, ServiceAreaCheck, ServiceCategory, ServiceReview, StartOtp, TimeSlot, User } from '@/types/api';
 
 const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:8000').replace(/\/$/, '');
 export class ApiError extends Error { constructor(public status: number, message: string, public code?: string, public details?: unknown) { super(message); } }
@@ -68,7 +68,9 @@ export const api = {
     verify: (body: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => apiRequest<{ booking_id: string; payment_status: string; booking_status: string }>('/api/v1/payments/verify/', { method: 'POST', auth: true, body: JSON.stringify(body) }),
   },
   reviews: { create: (bookingId: string, rating: number, comment: string) => apiRequest(`/api/v1/bookings/${bookingId}/review/`, { method: 'POST', auth: true, body: JSON.stringify({ rating, comment }) }) },
-  faqs: () => apiRequest<FAQ[]>('/api/v1/faqs/'),
+  faqs: (scope?: { service_id?: string; category_id?: string }) => apiRequest<FAQ[]>('/api/v1/faqs/', { query: scope }),
+  /** Visible customer reviews of a service, newest first. */
+  serviceReviews: (serviceId: string) => apiRequest<Paginated<ServiceReview>>(`/api/v1/services/${serviceId}/reviews/`, { query: { page_size: 50 } }),
 };
 export const money = (value: string | number) => `₹${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 export const makeIdempotencyKey = (scope: string) => `${scope}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
