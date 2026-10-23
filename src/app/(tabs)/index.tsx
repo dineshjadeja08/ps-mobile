@@ -125,7 +125,7 @@ export default function HomeScreen() {
           <Text style={styles.bannerText}>{tr('Verified experts at your doorstep')}</Text>
           <View style={styles.bannerCta}><Text style={styles.bannerCtaText}>{tr('Book now')}</Text></View>
         </View>
-        <Image source={require('../../../assets/services/ac.jpg')} contentFit="cover" style={styles.bannerImage} />
+        <Image source={require('../../../assets/services/ac.png')} contentFit="cover" style={styles.bannerImage} />
       </Pressable>
 
       {allServices.isLoading ? <LoadingState /> : allServices.isError ? <MessageState title={tr('Couldn’t load services')} message={allServices.error.message} actionLabel={tr('Retry')} onAction={() => void allServices.refetch()} /> : <View style={styles.categoryGrid}>

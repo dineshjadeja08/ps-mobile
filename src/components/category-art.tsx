@@ -5,19 +5,19 @@ import { applianceFor, type ApplianceKey } from '@/lib/catalogue';
 import { colors } from '@/theme/tokens';
 
 export const APPLIANCE_PHOTOS: Partial<Record<ApplianceKey, number>> = {
-  'water-tank': require('../../assets/services/water-tank.jpg'),
-  sofa: require('../../assets/services/sofa-repair.jpg'),
-  'mosquito-net': require('../../assets/services/mosquito-net.jpg'),
-  ac: require('../../assets/services/ac.jpg'),
-  'washing-machine': require('../../assets/services/washing-machine.jpg'),
-  refrigerator: require('../../assets/services/refrigerator.jpg'),
-  'water-purifier': require('../../assets/services/water-purifier.jpg'),
-  tv: require('../../assets/services/tv.jpg'),
-  geyser: require('../../assets/services/geyser.jpg'),
-  microwave: require('../../assets/services/microwave.jpg'),
-  dishwasher: require('../../assets/services/dishwasher.jpg'),
+  'water-tank': require('../../assets/services/water-tank.png'),
+  sofa: require('../../assets/services/sofa-repair.png'),
+  'mosquito-net': require('../../assets/services/mosquito-net.png'),
+  ac: require('../../assets/services/ac.png'),
+  'washing-machine': require('../../assets/services/washing-machine.png'),
+  refrigerator: require('../../assets/services/refrigerator.png'),
+  'water-purifier': require('../../assets/services/water-purifier.png'),
+  tv: require('../../assets/services/tv.png'),
+  geyser: require('../../assets/services/geyser.png'),
+  microwave: require('../../assets/services/microwave.png'),
+  dishwasher: require('../../assets/services/dishwasher.png'),
   chimney: require('../../assets/services/chimney.jpg'),
-  cctv: require('../../assets/services/cctv.jpg'),
+  cctv: require('../../assets/services/cctv.png'),
 };
 
 /** Purple Squad picture for an offered service; an icon if no photo matches. */
