@@ -5,7 +5,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -34,8 +34,11 @@ export default function AddressScreen() {
   const detect = async () => {
     setDetecting(true); setDetectMessage('');
     try {
-      if (!(await Location.hasServicesEnabledAsync())) throw new Error(tr('Turn on location (GPS) in your phone settings, or enter the address manually.'));
+      // The phone's own permission popup, then (Android) its "Turn on device location" dialog if GPS is off.
       if (!(await Location.requestForegroundPermissionsAsync()).granted) throw new Error(tr('Location permission was not granted. You can enter the address manually.'));
+      if (!(await Location.hasServicesEnabledAsync())) {
+        try { if (Platform.OS !== 'android') throw new Error('off'); await Location.enableNetworkProviderAsync(); } catch { throw new Error(tr('Turn on location (GPS) in your phone settings, or enter the address manually.')); }
+      }
       const { coords: point } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       const found = { street: '', locality: '', city: '', state: '', pincode: '', label: '' };
       try {
