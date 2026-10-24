@@ -31,14 +31,19 @@ function openLink(link: string, services: Service[]) {
  * Side-scrolling banners. Uses the banners uploaded in the admin for this placement;
  * without any, shows Purple Squad category banners built from the live catalogue.
  */
-export function BannerCarousel({ placement, services, groups }: { placement: 'MAIN' | 'PROMOTIONAL_CAROUSEL'; services: Service[]; groups: ApplianceKey[] }) {
+export function BannerCarousel({ slot, services, groups }: { slot: 'top' | 'middle' | 'lower'; services: Service[]; groups: ApplianceKey[] }) {
+  // Top: "Main banner" placement. Middle and lower: the "Promotional carousel" banners, split in two.
+  const placement = slot === 'top' ? 'MAIN' : 'PROMOTIONAL_CAROUSEL';
   const banners = useQuery({ queryKey: ['banners', placement], queryFn: () => api.banners(placement), staleTime: 5 * 60_000, retry: false });
-  const uploaded: Slide[] = (Array.isArray(banners.data) ? banners.data : []).filter((item: HomeBanner) => item.mobile_image_url || item.desktop_image_url).map((item) => ({
+  const live = (Array.isArray(banners.data) ? banners.data : []).filter((item: HomeBanner) => item.mobile_image_url || item.desktop_image_url);
+  const half = Math.ceil(live.length / 2);
+  const mine = slot === 'top' ? live : slot === 'middle' ? live.slice(0, half) : live.slice(half);
+  const uploaded: Slide[] = mine.filter((item: HomeBanner) => item.mobile_image_url || item.desktop_image_url).map((item) => ({
     id: item.id, image: (item.mobile_image_url || item.desktop_image_url)!, alt: item.image_alt_text || item.title, onPress: () => openLink(item.button_link, services),
   }));
-  // Built-in banners: the first carousel shows the first categories, the second the next ones.
-  const start = placement === 'MAIN' ? 0 : 3;
-  const builtIn: Slide[] = groups.slice(start, start + 3).concat(groups.slice(0, Math.max(0, start + 3 - groups.length))).map((key, index) => {
+  // Built-in banners: each carousel shows the next three categories.
+  const start = slot === 'top' ? 0 : slot === 'middle' ? 3 : 6;
+  const builtIn: Slide[] = (groups.length ? [0, 1, 2].map((offset) => groups[(start + offset) % groups.length]) : []).filter((key, index, list) => list.indexOf(key) === index).map((key, index) => {
     const cheapest = services.filter((item) => serviceKey(item) === key).sort((a, b) => Number(a.effective_price) - Number(b.effective_price))[0];
     return { id: key, alt: tr(GROUP_LABELS[key]), title: tr(GROUP_LABELS[key]), text: cheapest ? tr('Starts at {price}', { price: money(cheapest.effective_price) }) : tr('Verified experts at your doorstep'), cta: tr('Book now'), art: key, color: COLORS[(index + start) % COLORS.length], onPress: () => router.push({ pathname: '/category/[group]', params: { group: key } }) };
   });

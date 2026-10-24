@@ -122,6 +122,8 @@ export default function HomeScreen() {
         {suggestions.services.map((service) => <SuggestionRow key={service.id} title={service.name} subtitle={`${service.category.name} · ${t('startsAt')} ${money(service.effective_price)}`} art={<ApplianceArt appliance={serviceKey(service)} size={20} style={styles.rowArt} />} onPress={() => openService(service.slug)} />)}
       </> : <MessageState title={t('noMatches')} message={t('tryAnother')} actionLabel={tr('Browse all services')} onAction={() => goToTab('/(tabs)/categories')} />}
     </View> : <>
+      <BannerCarousel slot="top" services={services} groups={groups} />
+
       {allServices.isLoading ? <LoadingState /> : allServices.isError ? <MessageState title={tr('Couldn’t load services')} message={allServices.error.message} actionLabel={tr('Retry')} onAction={() => void allServices.refetch()} /> : <View style={styles.categoryGrid}>
         {groups.map((key) => <Pressable key={key} accessibilityRole="button" onPress={() => openGroup(key)} style={({ pressed }) => [styles.category, pressed && styles.pressed]}>
           <ApplianceArt appliance={key} size={30} style={styles.categoryArt} />
@@ -129,7 +131,7 @@ export default function HomeScreen() {
         </Pressable>)}
       </View>}
 
-      <BannerCarousel placement="MAIN" services={services} groups={groups} />
+      <BannerCarousel slot="middle" services={services} groups={groups} />
 
       {mostBooked.length ? <>
         <SectionTitle title={tr('Most booked services')} />
@@ -138,7 +140,7 @@ export default function HomeScreen() {
         </ScrollView>
       </> : null}
 
-      <BannerCarousel placement="PROMOTIONAL_CAROUSEL" services={services} groups={groups} />
+      <BannerCarousel slot="lower" services={services} groups={groups} />
 
       {moreFamilies.length ? <>
         <SectionTitle title={tr('Most booked services')} action={t('seeAll')} onPress={() => goToTab('/(tabs)/categories')} />
