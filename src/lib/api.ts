@@ -2,7 +2,9 @@ import { applianceFor, isVisibleInApp, offeredRank, serviceKey } from '@/lib/cat
 import { sessionStorage } from '@/lib/session';
 import type { Address, AddressInput, AddressSuggestion, ApiErrorBody, AuthResponse, Booking, Cart, FAQ, HomeBanner, NormalizedLocation, OtpSendResponse, Paginated, PaymentOrder, ProfileUpdate, PublicServiceArea, Service, ServiceAreaCheck, ServiceCategory, ServiceReview, StartOtp, TimeSlot, User } from '@/types/api';
 
-const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:8000').replace(/\/$/, '');
+// Release builds must never fall back to the emulator address (Android blocks plain http).
+const PRODUCTION_API_URL = 'https://ps-core-5pswvofjdq-as.a.run.app';
+const API_URL = (process.env.EXPO_PUBLIC_API_URL || (__DEV__ ? 'http://10.0.2.2:8000' : PRODUCTION_API_URL)).replace(/\/$/, '');
 export class ApiError extends Error { constructor(public status: number, message: string, public code?: string, public details?: unknown) { super(message); } }
 let refreshPromise: Promise<string | null> | null = null;
 function buildUrl(path: string, query?: Record<string, string | number | boolean | undefined>) { const value = new URL(`${API_URL}${path}`); Object.entries(query ?? {}).forEach(([key, item]) => item !== undefined && value.searchParams.set(key, String(item))); return value.toString(); }
