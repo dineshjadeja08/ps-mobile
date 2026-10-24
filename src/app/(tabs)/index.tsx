@@ -9,8 +9,9 @@ import { CartControl, ChooseButton } from '@/components/cart-control';
 import { REFERRAL_AMOUNT, shareApp } from '@/lib/referral';
 import { serviceImage, serviceImageFit } from '@/components/service-card';
 import { Screen } from '@/components/ui/screen';
-import { LoadingState, MessageState } from '@/components/ui/states';
-import { ServiceCardSkeleton } from '@/components/ui/skeleton';
+import { MessageState } from '@/components/ui/states';
+import { EmptyState } from '@/components/ui/empty-state';
+import { HomeSkeleton, ServiceCardSkeleton } from '@/components/ui/skeleton';
 import { ApplianceArt } from '@/components/category-art';
 import { api, money } from '@/lib/api';
 import { GROUP_LABELS, groupsIn, serviceKey, type ApplianceKey } from '@/lib/catalogue';
@@ -120,11 +121,11 @@ export default function HomeScreen() {
       </> : allServices.isLoading ? <ServiceCardSkeleton count={1} /> : suggestions.services.length || suggestions.groups.length ? <>
         {suggestions.groups.map((key) => <SuggestionRow key={key} title={tr(GROUP_LABELS[key])} subtitle={tr('Category · see all services')} art={<ApplianceArt appliance={key} size={20} style={styles.rowArt} />} onPress={() => openGroup(key)} />)}
         {suggestions.services.map((service) => <SuggestionRow key={service.id} title={service.name} subtitle={`${service.category.name} · ${t('startsAt')} ${money(service.effective_price)}`} art={<ApplianceArt appliance={serviceKey(service)} size={20} style={styles.rowArt} />} onPress={() => openService(service.slug)} />)}
-      </> : <MessageState title={t('noMatches')} message={t('tryAnother')} actionLabel={tr('Browse all services')} onAction={() => goToTab('/(tabs)/categories')} />}
+      </> : <EmptyState icon="search" appliances={['refrigerator', 'water-purifier']} title={tr('No matches for “{term}”', { term: search.trim() })} message={tr('Try a shorter word, or browse all services.')} actionLabel={tr('See all services')} onAction={() => goToTab('/(tabs)/categories')} />}
     </View> : <>
       <BannerCarousel slot="top" services={services} groups={groups} />
 
-      {allServices.isLoading ? <LoadingState /> : allServices.isError ? <MessageState title={tr('Couldn’t load services')} message={allServices.error.message} actionLabel={tr('Retry')} onAction={() => void allServices.refetch()} /> : <View style={styles.categoryGrid}>
+      {allServices.isLoading ? <HomeSkeleton /> : allServices.isError ? <MessageState title={tr('Couldn’t load services')} message={allServices.error.message} actionLabel={tr('Retry')} onAction={() => void allServices.refetch()} /> : <View style={styles.categoryGrid}>
         {groups.map((key) => <Pressable key={key} accessibilityRole="button" onPress={() => openGroup(key)} style={({ pressed }) => [styles.category, pressed && styles.pressed]}>
           <ApplianceArt appliance={key} size={30} style={styles.categoryArt} />
           <Text numberOfLines={2} style={styles.categoryName}>{tr(GROUP_LABELS[key])}</Text>

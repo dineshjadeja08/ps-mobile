@@ -38,10 +38,10 @@ export default function BookingDetailScreen() {
   return <Screen refreshing={query.isRefetching} onRefresh={() => { void query.refetch(); void client.invalidateQueries({ queryKey: ['booking-otp', id] }); }}>
     <Stack.Screen options={{ title: booking.service.name }} />
     <View style={styles.itemRow}><Text style={styles.itemName}>1.  {booking.service.name}{booking.quantity > 1 ? ` × ${booking.quantity}` : ''}</Text><Text style={styles.itemPrice}>{money(booking.total_amount)}</Text></View>
-    <View style={styles.statusRow}><Text style={styles.statusPill}>{(progressLabel(booking) ?? bookingStatusLabel(booking.booking_status)).toUpperCase()}</Text><Text style={styles.payment}>{tr('Payment: {status}', { status: paymentStatusLabel(booking.payment_status) })}</Text></View>
+    <View style={styles.statusRow}><Text style={[styles.statusPill, ENDED.includes(booking.booking_status) && styles.statusEnded]}>{(progressLabel(booking) ?? bookingStatusLabel(booking.booking_status)).toUpperCase()}</Text><Text style={styles.payment}>{tr('Payment: {status}', { status: paymentStatusLabel(booking.payment_status) })}</Text></View>
     {awaitingStartOtp(booking) ? <ServiceOtpCard bookingId={booking.id} active /> : booking.booking_status === 'IN_PROGRESS' ? <ServiceStartedNotice /> : null}
-    {booking.technician ? <TechnicianCard technician={booking.technician} /> : booking.booking_status === 'TECHNICIAN_ASSIGNED' ? <View style={styles.note}><Text style={styles.noteText}>{tr('A verified technician has been assigned to your booking. Call us if you need to reach them.')}</Text></View> : null}
-    {!['PENDING_PAYMENT','PAYMENT_FAILED','CANCELLED','REFUND_PENDING','REFUNDED'].includes(booking.booking_status) ? <Stepper booking={booking} /> : null}
+    {booking.technician && !ENDED.includes(booking.booking_status) ? <TechnicianCard technician={booking.technician} /> : booking.booking_status === 'TECHNICIAN_ASSIGNED' ? <View style={styles.note}><Text style={styles.noteText}>{tr('A verified technician has been assigned to your booking. Call us if you need to reach them.')}</Text></View> : null}
+    {!['PENDING_PAYMENT','PAYMENT_FAILED'].includes(booking.booking_status) ? <Timeline booking={booking} /> : null}
 
     <View style={styles.section}><Text style={styles.sectionTitle}>{tr('Booking Details')}</Text>
       <Detail text={`#${booking.booking_number}`} />
@@ -78,9 +78,60 @@ export default function BookingDetailScreen() {
     {cancel.error ? <Text style={styles.error}>{cancel.error.message}</Text> : null}
   </Screen>;
 }
-function Stepper({ booking }: { booking: Booking }) {
+const ENDED = ['CANCELLED', 'REFUND_PENDING', 'REFUNDED'];
+/** "Thu 22 Oct, 10:12 AM", or just "10:12 AM" when on the same day as the step above. */
+function stamp(iso: string | null | undefined, previous: string | null) {
+  if (!iso) return '';
+  const date = new Date(iso);
+  const time = date.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' });
+  if (previous && new Date(previous).toDateString() === date.toDateString()) return time;
+  return `${date.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })}, ${time}`;
+}
+/** Vertical order timeline with the time of each step, like delivery-tracking apps. */
+function Timeline({ booking }: { booking: Booking }) {
+  const reached = (status: string) => booking.status_history.find((item) => item.to_status === status)?.created_at ?? null;
+  const technician = booking.technician;
+  if (ENDED.includes(booking.booking_status)) {
+    const steps: TimelineStep[] = [
+      { label: tr('Booked'), at: booking.confirmed_at ?? booking.created_at, state: 'done' },
+      { label: tr('Cancelled'), at: booking.cancelled_at ?? reached('CANCELLED'), state: 'cancelled', note: booking.booking_status === 'REFUND_PENDING' ? tr('Refund in progress') : booking.booking_status === 'REFUNDED' ? tr('Refunded') : '' },
+    ];
+    return <TimelineList steps={steps} />;
+  }
   const done = progressDone(booking);
-  return <View style={styles.card}>{PROGRESS_STEPS.map((step, index) => <View key={step} style={styles.step}><View style={[styles.dot, done[index] && styles.dotDone]}>{done[index] ? <Ionicons name="checkmark" size={10} color={colors.white} /> : null}</View><Text style={[styles.stepText, done[index] && styles.stepDone]}>{tr(step)}</Text></View>)}</View>;
+  const times = [booking.confirmed_at ?? booking.created_at, reached('TECHNICIAN_ASSIGNED'), booking.accepted_at, reached('TECHNICIAN_EN_ROUTE'), booking.arrived_at, reached('IN_PROGRESS'), booking.completed_at ?? reached('COMPLETED')];
+  const notes = [
+    Number(booking.advance_paid) > 0 ? tr('Advance {amount} paid', { amount: money(booking.advance_paid) }) : '',
+    technician ? [technician.name, Number(technician.average_rating) > 0 ? `★ ${Number(technician.average_rating).toFixed(1)}` : ''].filter(Boolean).join(' · ') : '',
+    '',
+    tr('Arriving for your {slot} slot', { slot: formatSlot(booking.time_slot.start_time, booking.time_slot.end_time) }),
+    '',
+    awaitingStartOtp(booking) ? tr('Share your service OTP when they arrive') : '',
+    '',
+  ];
+  const current = done.findIndex((value) => !value);
+  // Notes show on done and current steps; the OTP reminder also shows ahead of time.
+  const steps: TimelineStep[] = PROGRESS_STEPS.map((label, index) => ({ label: tr(label), at: done[index] ? times[index] : null, note: done[index] || index === current || index === 5 ? notes[index] : '', state: done[index] ? 'done' : index === current ? 'current' : 'next' }));
+  return <TimelineList steps={steps} />;
+}
+type TimelineStep = { label: string; at: string | null; note?: string; state: 'done' | 'current' | 'next' | 'cancelled' };
+function TimelineList({ steps }: { steps: TimelineStep[] }) {
+  // Each time is shown in full unless it is on the same day as the last step with a time.
+  const times = steps.map((step, index) => stamp(step.at, steps.slice(0, index).reverse().find((item) => item.at)?.at ?? null));
+  return <View style={styles.section}><Text style={styles.sectionTitle}>{tr('Order status')}</Text><View>{steps.map((step, index) => {
+    const last = index === steps.length - 1; const time = times[index];
+    const active = step.state !== 'next';
+    return <View key={step.label} style={styles.tlRow}>
+      <View style={styles.tlRail}>
+        <View style={[styles.tlDot, step.state === 'done' && styles.tlDone, step.state === 'current' && styles.tlCurrent, step.state === 'cancelled' && styles.tlCancelled]}>{step.state === 'done' ? <Ionicons name="checkmark" size={10} color={colors.white} /> : step.state === 'cancelled' ? <Ionicons name="close" size={11} color={colors.white} /> : null}</View>
+        {last ? null : <View style={[styles.tlLine, step.state === 'done' && styles.tlLineDone]} />}
+      </View>
+      <View style={styles.tlCopy}>
+        <View style={styles.tlHead}><Text style={[styles.tlLabel, active && styles.tlLabelActive, step.state === 'cancelled' && styles.tlLabelCancelled]}>{step.label}</Text>{time ? <Text style={styles.tlTime}>{time}</Text> : null}</View>
+        {step.note ? <Text style={styles.tlNote}>{step.note}</Text> : null}
+      </View>
+    </View>;
+  })}</View></View>;
 }
 function Detail({ text }: { text: string }) { return <Text style={styles.detail}>•  {text}</Text>; }
 const styles = StyleSheet.create({
@@ -89,6 +140,7 @@ const styles = StyleSheet.create({
   itemPrice: { color: colors.heading, fontFamily: typography.bold, fontSize: 16 },
   statusRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   statusPill: { overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, color: colors.success, backgroundColor: colors.successSoft, fontFamily: typography.medium, fontSize: 11 },
+  statusEnded: { color: colors.danger, backgroundColor: colors.dangerSoft },
   payment: { color: colors.body, fontFamily: typography.regular, fontSize: 13 },
   note: { padding: spacing.lg, borderRadius: radius.card, backgroundColor: colors.primarySoft },
   noteText: { color: colors.heading, fontFamily: typography.regular, fontSize: 13, lineHeight: 19 },
@@ -103,11 +155,21 @@ const styles = StyleSheet.create({
   guideTitle: { color: colors.heading, fontFamily: typography.bold, fontSize: 16 },
   guideText: { color: colors.body, fontFamily: typography.regular, fontSize: 13, lineHeight: 19 },
   bullet: { color: colors.heading, fontFamily: typography.regular, fontSize: 14 },
-  step: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  dot: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.border },
-  dotDone: { backgroundColor: colors.primary },
-  stepText: { color: colors.body, fontFamily: typography.regular, fontSize: 13 },
-  stepDone: { color: colors.heading, fontFamily: typography.medium },
+  tlRow: { flexDirection: 'row', gap: spacing.md },
+  tlRail: { width: 20, alignItems: 'center' },
+  tlDot: { width: 16, height: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 2, borderColor: '#D6D3DE', backgroundColor: colors.white },
+  tlDone: { borderColor: colors.primary, backgroundColor: colors.primary },
+  tlCurrent: { width: 20, height: 20, borderRadius: 10, borderWidth: 5, borderColor: '#D9CCFB', backgroundColor: colors.primary },
+  tlCancelled: { borderColor: colors.danger, backgroundColor: colors.danger },
+  tlLine: { flex: 1, width: 2, minHeight: 18, marginVertical: 2, backgroundColor: '#E2DFEA' },
+  tlLineDone: { backgroundColor: colors.primary },
+  tlCopy: { flex: 1, paddingBottom: spacing.lg },
+  tlHead: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
+  tlLabel: { flexShrink: 1, color: colors.muted, fontFamily: typography.regular, fontSize: 15 },
+  tlLabelActive: { color: colors.heading, fontFamily: typography.medium },
+  tlLabelCancelled: { color: colors.danger },
+  tlTime: { color: colors.muted, fontFamily: typography.regular, fontSize: 12 },
+  tlNote: { marginTop: 2, color: colors.body, fontFamily: typography.regular, fontSize: 13, lineHeight: 18 },
   stars: { flexDirection: 'row', gap: spacing.sm },
   textarea: { minHeight: 90, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.button, color: colors.heading, fontFamily: typography.regular, fontSize: 15, textAlignVertical: 'top' },
   cancelBlock: { gap: 4 },

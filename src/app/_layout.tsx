@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { AnimatedSplash } from '@/components/animated-splash';
 import { OfflineBanner } from '@/components/offline-banner';
+import { Toast } from '@/components/toast';
 import { AppProvider } from '@/providers/app-provider';
 import { useLanguage, tr } from '@/i18n';
 import { useAuth } from '@/stores/auth';
@@ -32,7 +33,7 @@ export default function RootLayout() {
     <Stack.Screen name="booking/[id]" options={{ title: tr('Booking details') }} /><Stack.Screen name="booking-success/[bookingId]" options={{ headerShown: false, animation: 'fade', gestureEnabled: false }} /><Stack.Screen name="support" options={{ title: tr('Help & support') }} />
     <Stack.Screen name="profile/edit" options={{ title: tr('Edit profile') }} /><Stack.Screen name="help/faqs" options={{ title: tr('FAQs') }} /><Stack.Screen name="all-categories" options={{ title: tr('All services') }} /><Stack.Screen name="legal/[doc]" options={{ title: '' }} /><Stack.Screen name="delete-account" options={{ title: tr('Delete account') }} />
     <Stack.Screen name="cart" options={{ title: tr('Your cart') }} /><Stack.Screen name="refer" options={{ title: tr('Refer & Earn') }} /><Stack.Screen name="addresses" options={{ title: tr('Saved addresses') }} /><Stack.Screen name="location-search" options={{ headerShown: false }} /><Stack.Screen name="service-availability" options={{ headerShown: false }} />
-  </Stack><OfflineBanner /></AppProvider> : null}{splashDone ? null : <AnimatedSplash ready={appReady} onDone={finishSplash} />}</View>;
+  </Stack><Toast /><OfflineBanner /></AppProvider> : null}{splashDone ? null : <AnimatedSplash ready={appReady} onDone={finishSplash} />}</View>;
 }
 
 const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: colors.background } });

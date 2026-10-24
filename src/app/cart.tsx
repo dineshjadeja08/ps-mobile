@@ -5,6 +5,7 @@ import { EstimateNotes, PaymentSummary } from '@/components/payment-summary';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { LoadingState, MessageState } from '@/components/ui/states';
+import { EmptyState } from '@/components/ui/empty-state';
 import { api, money } from '@/lib/api';
 import { useAuth } from '@/stores/auth';
 import { useBookingDraft } from '@/stores/booking';
@@ -26,7 +27,7 @@ export default function CartScreen() {
   const trainingFee = items.reduce((sum, item) => sum + Number(item.trainingFee), 0);
   const total = Number(data?.total ?? 0);
   return <Screen refreshing={cart.isRefetching} onRefresh={() => void cart.refetch()} bottom={next ? <Button loading={choose.isPending} onPress={() => choose.mutate(next)}>{items.length > 1 ? tr('Select address for {name}', { name: next.name }) : tr('Select address')}</Button> : undefined}>
-    {cart.isLoading ? <LoadingState label={tr('Loading your cart…')} /> : cart.isError ? <MessageState title={tr('Couldn’t load your cart')} message={cart.error.message} actionLabel={tr('Retry')} onAction={() => void cart.refetch()} /> : !items.length ? <MessageState title={tr('Your cart is empty')} message={tr('Save a service here and return when you are ready to schedule it.')} actionLabel={tr('Browse services')} onAction={() => goToTab('/(tabs)/categories')} /> : <>
+    {cart.isLoading ? <LoadingState label={tr('Loading your cart…')} /> : cart.isError ? <MessageState title={tr('Couldn’t load your cart')} message={cart.error.message} actionLabel={tr('Retry')} onAction={() => void cart.refetch()} /> : !items.length ? <EmptyState icon="cart" appliances={['ac', 'geyser']} title={tr('Your cart is empty')} message={tr('Add a service and book it when you are ready.')} actionLabel={tr('Browse services')} onAction={() => goToTab('/(tabs)/categories')} /> : <>
       <View style={styles.items}>{items.map((item) => <View key={item.id} style={styles.item}>
         <View style={styles.itemCopy}><Text style={styles.itemName}>{item.name}</Text>{!item.available ? <Text style={styles.unavailable}>{tr('Currently unavailable')}</Text> : null}</View>
         <View style={styles.stepper}>

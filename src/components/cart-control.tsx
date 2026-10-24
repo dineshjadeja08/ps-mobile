@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { api } from '@/lib/api';
+import { useToast } from '@/components/toast';
 import { tr } from '@/i18n';
 import { useAuth } from '@/stores/auth';
 import { colors, radius, typography } from '@/theme/tokens';
@@ -14,12 +15,13 @@ export function useCart() {
 }
 
 /** Add / change the quantity of one service in the cart. Signed-out customers are sent to sign in first. */
-export function useCartItem(service: Pick<Service, 'id' | 'slug'>) {
+export function useCartItem(service: Pick<Service, 'id' | 'slug'> & { name?: string }) {
+  const showToast = useToast((state) => state.show);
   const user = useAuth((state) => state.user);
   const client = useQueryClient();
   const cart = useCart();
   const sync = (data: Cart) => client.setQueryData(['cart'], data);
-  const add = useMutation({ mutationFn: () => api.cart.add(service.id), onSuccess: sync });
+  const add = useMutation({ mutationFn: () => api.cart.add(service.id), onSuccess: (data) => { sync(data); showToast(service.name ? tr('{name} added to cart', { name: service.name }) : tr('Added to cart')); } });
   const change = useMutation({ mutationFn: (quantity: number) => (quantity < 1 ? api.cart.remove(service.id) : api.cart.quantity(service.id, quantity)), onSuccess: sync });
   const item = cart.data?.items.find((entry) => entry.id === service.id);
   const signIn = () => router.push({ pathname: '/login', params: { returnTo: `/service/${service.slug}` } });
@@ -33,7 +35,7 @@ export function useCartItem(service: Pick<Service, 'id' | 'slug'>) {
 }
 
 /** Outlined "Add" button that turns into a "− 1 +" stepper once the service is in the cart. */
-export function CartControl({ service, style }: { service: Pick<Service, 'id' | 'slug'>; style?: StyleProp<ViewStyle> }) {
+export function CartControl({ service, style }: { service: Pick<Service, 'id' | 'slug'> & { name?: string }; style?: StyleProp<ViewStyle> }) {
   const { quantity, busy, add, setQuantity } = useCartItem(service);
   if (!quantity) return <Pressable accessibilityRole="button" accessibilityLabel={tr('Add')} disabled={busy} onPress={add} style={({ pressed }) => [styles.box, style, pressed && styles.pressed]}>{busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Text style={styles.add}>{tr('Add')}</Text>}</Pressable>;
   return <View style={[styles.box, styles.stepper, style]}>

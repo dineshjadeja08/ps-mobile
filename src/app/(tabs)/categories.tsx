@@ -7,6 +7,7 @@ import { ApplianceArt } from '@/components/category-art';
 import { FamilyCard } from '@/components/family-card';
 import { Screen } from '@/components/ui/screen';
 import { MessageState } from '@/components/ui/states';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
 import { groupFamilies } from '@/lib/families';
@@ -33,7 +34,7 @@ export default function CategoriesScreen() {
   return <Screen title={tr('Services')} refreshing={services.isRefetching} onRefresh={() => void services.refetch()}>
     <View style={styles.search}><Ionicons name="search-outline" size={20} color={colors.body} /><TextInput value={search} onChangeText={setSearch} placeholder={tr('Search for ‘{term}’', { term: tr('AC service') })} placeholderTextColor={colors.body} style={styles.searchInput} />{search ? <Pressable accessibilityLabel={tr('Clear search')} onPress={() => setSearch('')}><Ionicons name="close-circle" size={20} color={colors.muted} /></Pressable> : null}</View>
     {services.isError ? <MessageState title={tr('Couldn’t load services')} message={services.error.message} actionLabel={tr('Retry')} onAction={() => void services.refetch()} />
-      : term ? (matches.length ? <View>{matches.map((family) => <FamilyCard key={family.key} family={family} />)}</View> : <MessageState title={tr('No services found')} message={tr('Try another category or a shorter search.')} />)
+      : term ? (matches.length ? <View>{matches.map((family) => <FamilyCard key={family.key} family={family} />)}</View> : <EmptyState icon="search" appliances={['refrigerator', 'water-purifier']} title={tr('No matches for “{term}”', { term: search.trim() })} message={tr('Try a shorter word, or browse all services.')} />)
       : SECTIONS.map(({ title, keys }) => {
         const shown = services.isLoading ? keys : keys.filter((key) => present.has(key));
         if (!shown.length) return null;

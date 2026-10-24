@@ -10,6 +10,7 @@ import { useCart } from '@/components/cart-control';
 import { ServiceRow } from '@/components/service-row';
 import { serviceImage, serviceImageFit } from '@/components/service-card';
 import { MessageState } from '@/components/ui/states';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ServiceCardSkeleton } from '@/components/ui/skeleton';
 import { BottomSheet } from '@/components/ui/sheet';
 import { api, money } from '@/lib/api';
@@ -47,7 +48,7 @@ export default function CategoryScreen() {
         <View style={styles.heroCopy}><Text style={styles.heroTitle}>{title}</Text><Text style={styles.heroText}>{tr('Expert service at your doorstep')}</Text><View style={styles.heroBadge}><Ionicons name="shield-checkmark" size={14} color={colors.primary} /><Text style={styles.heroBadgeText}>{tr('Verified professionals')}</Text></View></View>
         <ApplianceArt appliance={group} style={styles.heroArt} />
       </View> : null}
-      {services.isLoading ? <ServiceCardSkeleton count={2} /> : services.isError ? <MessageState title={tr('Couldn’t load services')} message={services.error.message} actionLabel={tr('Retry')} onAction={() => void services.refetch()} /> : !families.length ? <MessageState title={tr('No services found')} message={tr('Try another category or a shorter search.')} /> : <>
+      {services.isLoading ? <ServiceCardSkeleton count={4} /> : services.isError ? <MessageState title={tr('Couldn’t load services')} message={services.error.message} actionLabel={tr('Retry')} onAction={() => void services.refetch()} /> : !families.length ? <EmptyState icon="search" appliances={['ac', 'tv']} title={term ? tr('No matches for “{term}”', { term: search.trim() }) : tr('No services here yet')} message={term ? tr('Try a shorter word, or browse all services.') : tr('Please check back soon or browse other services.')} actionLabel={tr('See all services')} onAction={() => router.push('/(tabs)/categories')} /> : <>
         {families.length > 1 && !term ? <View style={styles.needs}>
           <Text style={styles.needsTitle}>{tr('What service do you need?')}</Text>
           <View style={styles.tiles}>{families.map((family) => <Pressable key={family.key} accessibilityRole="button" onPress={() => jumpTo(family.key)} style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>

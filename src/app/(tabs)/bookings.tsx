@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { MessageState } from '@/components/ui/states';
+import { EmptyState } from '@/components/ui/empty-state';
 import { RowSkeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
 import { ApplianceArt } from '@/components/category-art';
@@ -21,7 +22,7 @@ export default function BookingsScreen() {
   const bookings = useQuery({ queryKey: ['bookings'], queryFn: api.bookings.list, enabled: Boolean(user) });
   if (!user) return <Screen title={tr('My Orders')} subtitle={tr('Sign in to see upcoming visits, status updates and receipts.')}><Button onPress={() => router.push({ pathname: '/login', params: { returnTo: '/(tabs)/bookings' } })}>{tr('Sign in')}</Button></Screen>;
   return <Screen title={tr('My Orders')} refreshing={bookings.isRefetching} onRefresh={() => void bookings.refetch()}>
-    {bookings.isLoading ? <RowSkeleton /> : bookings.isError ? <MessageState title={tr('Couldn’t load bookings')} message={bookings.error.message} actionLabel={tr('Retry')} onAction={() => void bookings.refetch()} /> : bookings.data?.results.length ? bookings.data.results.map((booking) => <OrderCard key={booking.id} booking={booking} />) : <MessageState title={tr('No bookings yet')} message={tr('Choose a service and your preferred time to create your first booking.')} actionLabel={tr('Browse services')} onAction={() => router.push('/(tabs)/categories')} />}
+    {bookings.isLoading ? <RowSkeleton /> : bookings.isError ? <MessageState title={tr('Couldn’t load bookings')} message={bookings.error.message} actionLabel={tr('Retry')} onAction={() => void bookings.refetch()} /> : bookings.data?.results.length ? bookings.data.results.map((booking) => <OrderCard key={booking.id} booking={booking} />) : <EmptyState icon="cube" appliances={['tv', 'washing-machine']} title={tr('No bookings yet')} message={tr('Your upcoming and past services will show here.')} actionLabel={tr('Book a service')} onAction={() => router.push('/(tabs)')} />}
   </Screen>;
 }
 
