@@ -60,6 +60,8 @@ export type PaymentOrder = { payment_id: UUID; booking_id: UUID; provider_order_
 export type ProfileUpdate = { first_name?: string; last_name?: string; email?: string; display_name?: string; alternate_phone?: string };
 /** A customer's review of a service (the customer's identity is not shown in the app). */
 export type ServiceReview = { id: UUID; rating: number; comment: string; created_at: string };
+/** A banner managed in the admin (Homepage banners). */
+export type HomeBanner = { id: UUID; title: string; description: string; desktop_image_url: string | null; mobile_image_url: string | null; image_alt_text: string; button_text: string; button_link: string; placement: string; display_order: number };
 export type FAQ = { id: UUID; question: string; answer: string; display_order: number; category: UUID | null; service: UUID | null };
 export type CartItem = {
   id: UUID; slug: string; name: string; price: string; advance: string; available: boolean;

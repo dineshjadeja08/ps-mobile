@@ -4,7 +4,9 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Dimensions, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ToastAndroid } from 'react-native';
+import { BannerCarousel } from '@/components/banner-carousel';
 import { CartControl, ChooseButton } from '@/components/cart-control';
+import { REFERRAL_AMOUNT, shareApp } from '@/lib/referral';
 import { serviceImage, serviceImageFit } from '@/components/service-card';
 import { Screen } from '@/components/ui/screen';
 import { LoadingState, MessageState } from '@/components/ui/states';
@@ -90,7 +92,8 @@ export default function HomeScreen() {
   const [hintIndex, setHintIndex] = useState(0);
   useEffect(() => { const timer = setInterval(() => setHintIndex((index) => (index + 1) % POPULAR_SEARCHES.length), 2500); return () => clearInterval(timer); }, []);
   const [place, ...rest] = (location?.address || '').split(',');
-  const sections = useMemo(() => groups.slice(0, 4).map((key) => ({ key, families: groupFamilies(services.filter((item) => serviceKey(item) === key)).slice(0, 6) })).filter((section) => section.families.length), [groups, services]);
+  // Second "Most booked" row: the top service of each category not already shown above.
+  const moreFamilies = useMemo(() => { const shown = new Set(mostBooked.map((item) => item.id)); return groups.map((key) => groupFamilies(services.filter((item) => serviceKey(item) === key))[0]).filter((family) => family && !family.options.some((option) => shown.has(option.id))); }, [groups, services, mostBooked]);
 
   return <Screen refreshing={categories.isRefetching || allServices.isRefetching} onRefresh={() => void Promise.all([categories.refetch(), allServices.refetch(), popular.refetch()])}>
     <View style={styles.topbar}>
@@ -119,21 +122,14 @@ export default function HomeScreen() {
         {suggestions.services.map((service) => <SuggestionRow key={service.id} title={service.name} subtitle={`${service.category.name} · ${t('startsAt')} ${money(service.effective_price)}`} art={<ApplianceArt appliance={serviceKey(service)} size={20} style={styles.rowArt} />} onPress={() => openService(service.slug)} />)}
       </> : <MessageState title={t('noMatches')} message={t('tryAnother')} actionLabel={tr('Browse all services')} onAction={() => goToTab('/(tabs)/categories')} />}
     </View> : <>
-      <Pressable accessibilityRole="button" onPress={() => goToTab('/(tabs)/categories')} style={styles.banner}>
-        <View style={styles.bannerCopy}>
-          <Text style={styles.bannerTitle}>{tr('Smart appliance care')}</Text>
-          <Text style={styles.bannerText}>{tr('Verified experts at your doorstep')}</Text>
-          <View style={styles.bannerCta}><Text style={styles.bannerCtaText}>{tr('Book now')}</Text></View>
-        </View>
-        <Image source={require('../../../assets/services/ac.png')} contentFit="cover" style={styles.bannerImage} />
-      </Pressable>
-
       {allServices.isLoading ? <LoadingState /> : allServices.isError ? <MessageState title={tr('Couldn’t load services')} message={allServices.error.message} actionLabel={tr('Retry')} onAction={() => void allServices.refetch()} /> : <View style={styles.categoryGrid}>
         {groups.map((key) => <Pressable key={key} accessibilityRole="button" onPress={() => openGroup(key)} style={({ pressed }) => [styles.category, pressed && styles.pressed]}>
           <ApplianceArt appliance={key} size={30} style={styles.categoryArt} />
           <Text numberOfLines={2} style={styles.categoryName}>{tr(GROUP_LABELS[key])}</Text>
         </Pressable>)}
       </View>}
+
+      <BannerCarousel placement="MAIN" services={services} groups={groups} />
 
       {mostBooked.length ? <>
         <SectionTitle title={tr('Most booked services')} />
@@ -142,19 +138,23 @@ export default function HomeScreen() {
         </ScrollView>
       </> : null}
 
-      {sections.map(({ key, families }) => <View key={key} style={styles.section}>
-        <SectionTitle title={tr(GROUP_LABELS[key])} action={t('seeAll')} onPress={() => openGroup(key)} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards} style={styles.cardScroll}>
-          {families.map((family) => <ProductCard key={family.key} service={family.cheapest} title={family.title} from={family.options.length > 1} onPress={() => openService(family.cheapest.slug)} />)}
-        </ScrollView>
-      </View>)}
+      <BannerCarousel placement="PROMOTIONAL_CAROUSEL" services={services} groups={groups} />
 
-      <View style={styles.promise}>
-        <Text style={styles.promiseTitle}>{tr('The Purple Squad promise')}</Text>
-        <PromiseRow icon="shield-checkmark-outline" label={t('verifiedPros')} />
-        <PromiseRow icon="pricetag-outline" label={t('upfrontPrice')} />
-        <PromiseRow icon="calendar-outline" label={t('easyBooking')} />
-      </View>
+      {moreFamilies.length ? <>
+        <SectionTitle title={tr('Most booked services')} action={t('seeAll')} onPress={() => goToTab('/(tabs)/categories')} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards} style={styles.cardScroll}>
+          {moreFamilies.map((family) => <ProductCard key={family.key} service={family.cheapest} title={family.title} from={family.options.length > 1} onPress={() => openService(family.cheapest.slug)} />)}
+        </ScrollView>
+      </> : null}
+
+      <Pressable accessibilityRole="button" onPress={() => router.push('/refer')} style={({ pressed }) => [styles.refer, pressed && styles.pressed]}>
+        <View style={styles.referCopy}>
+          <Text style={styles.referTitle}>{tr('Refer and earn {amount} cashback', { amount: REFERRAL_AMOUNT })}</Text>
+          <Text style={styles.referText}>{tr('Share the Purple Squad app with friends')}</Text>
+          <Pressable accessibilityRole="button" onPress={() => void shareApp()} style={styles.referButton}><Ionicons name="share-social" size={16} color={colors.white} /><Text style={styles.referButtonText}>{tr('Share app')}</Text></Pressable>
+        </View>
+        <View style={styles.referArt}><Ionicons name="gift" size={46} color={colors.primary} /></View>
+      </Pressable>
     </>}
   </Screen>;
 }
@@ -173,9 +173,6 @@ function SuggestionRow({ title, subtitle, art, onPress }: { title: string; subti
 }
 function SectionTitle({ title, action, onPress }: { title: string; action?: string; onPress?: () => void }) {
   return <View style={styles.sectionTitle}><Text style={styles.sectionText}>{title}</Text>{action ? <Pressable hitSlop={8} onPress={onPress}><Text style={styles.action}>{action}</Text></Pressable> : null}</View>;
-}
-function PromiseRow({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: string }) {
-  return <View style={styles.promiseRow}><Ionicons name={icon} size={20} color={colors.primary} /><Text style={styles.promiseText}>{label}</Text></View>;
 }
 
 const CARD_WIDTH = Math.min(Dimensions.get('window').width * 0.38, 160);
@@ -203,18 +200,10 @@ const styles = StyleSheet.create({
   rowCopy: { flex: 1, minWidth: 0 },
   rowTitle: { color: colors.heading, fontFamily: typography.medium, fontSize: 15 },
   rowSubtitle: { marginTop: 2, color: colors.body, fontFamily: typography.regular, fontSize: 12 },
-  banner: { minHeight: 150, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', borderRadius: 6, backgroundColor: colors.deep },
-  bannerCopy: { flex: 1, gap: spacing.sm, padding: spacing.xl, paddingRight: 0 },
-  bannerTitle: { color: colors.white, fontFamily: typography.bold, fontSize: 22, lineHeight: 28 },
-  bannerText: { color: 'rgba(255,255,255,0.85)', fontFamily: typography.regular, fontSize: 13 },
-  bannerCta: { alignSelf: 'flex-start', marginTop: spacing.xs, paddingHorizontal: 22, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: colors.white },
-  bannerCtaText: { color: colors.heading, fontFamily: typography.medium, fontSize: 15 },
-  bannerImage: { width: 112, height: 112, marginRight: spacing.lg, borderRadius: radius.card },
   categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.lg, marginHorizontal: -4 },
   category: { width: '25%', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
   categoryArt: { width: '100%', aspectRatio: 1, borderRadius: radius.card, backgroundColor: colors.tile },
   categoryName: { minHeight: 30, color: colors.heading, fontFamily: typography.regular, fontSize: 12, lineHeight: 15, textAlign: 'center' },
-  section: { gap: 18 },
   sectionTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm },
   sectionText: { flex: 1, color: colors.heading, fontFamily: typography.bold, fontSize: 22 },
   action: { color: colors.primary, fontFamily: typography.medium, fontSize: 15 },
@@ -225,8 +214,11 @@ const styles = StyleSheet.create({
   cardTitle: { minHeight: 38, marginTop: 2, color: colors.heading, fontFamily: typography.regular, fontSize: 15, lineHeight: 19 },
   cardPrice: { color: colors.heading, fontFamily: typography.medium, fontSize: 14 },
   cardAdd: { alignSelf: 'flex-start', marginTop: 4 },
-  promise: { gap: spacing.md, marginTop: spacing.sm, padding: spacing.xl, borderRadius: radius.card, backgroundColor: colors.primarySoft },
-  promiseTitle: { color: colors.heading, fontFamily: typography.bold, fontSize: 20 },
-  promiseRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  promiseText: { color: colors.heading, fontFamily: typography.regular, fontSize: 15 },
+  refer: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.sm, padding: spacing.xl, borderRadius: radius.card, backgroundColor: colors.primarySoft },
+  referCopy: { flex: 1, gap: 6 },
+  referTitle: { color: colors.heading, fontFamily: typography.bold, fontSize: 20, lineHeight: 25 },
+  referText: { color: colors.body, fontFamily: typography.regular, fontSize: 14 },
+  referButton: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: 10, borderRadius: radius.button, backgroundColor: colors.primary },
+  referButtonText: { color: colors.white, fontFamily: typography.medium, fontSize: 14 },
+  referArt: { width: 84, height: 84, alignItems: 'center', justifyContent: 'center', borderRadius: 42, backgroundColor: colors.white },
 });

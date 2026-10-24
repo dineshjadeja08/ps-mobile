@@ -1,6 +1,6 @@
 import { applianceFor, isVisibleInApp, offeredRank, serviceKey } from '@/lib/catalogue';
 import { sessionStorage } from '@/lib/session';
-import type { Address, AddressInput, AddressSuggestion, ApiErrorBody, AuthResponse, Booking, Cart, FAQ, NormalizedLocation, OtpSendResponse, Paginated, PaymentOrder, ProfileUpdate, PublicServiceArea, Service, ServiceAreaCheck, ServiceCategory, ServiceReview, StartOtp, TimeSlot, User } from '@/types/api';
+import type { Address, AddressInput, AddressSuggestion, ApiErrorBody, AuthResponse, Booking, Cart, FAQ, HomeBanner, NormalizedLocation, OtpSendResponse, Paginated, PaymentOrder, ProfileUpdate, PublicServiceArea, Service, ServiceAreaCheck, ServiceCategory, ServiceReview, StartOtp, TimeSlot, User } from '@/types/api';
 
 const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:8000').replace(/\/$/, '');
 export class ApiError extends Error { constructor(public status: number, message: string, public code?: string, public details?: unknown) { super(message); } }
@@ -69,6 +69,8 @@ export const api = {
   },
   reviews: { create: (bookingId: string, rating: number, comment: string) => apiRequest(`/api/v1/bookings/${bookingId}/review/`, { method: 'POST', auth: true, body: JSON.stringify({ rating, comment }) }) },
   faqs: (scope?: { service_id?: string; category_id?: string }) => apiRequest<FAQ[]>('/api/v1/faqs/', { query: scope }),
+  /** Live banners for a placement: MAIN or PROMOTIONAL_CAROUSEL. */
+  banners: (placement: 'MAIN' | 'PROMOTIONAL_CAROUSEL') => apiRequest<HomeBanner[]>('/api/v1/homepage-banners/', { query: { placement } }),
   /** Visible customer reviews of a service, newest first. */
   serviceReviews: (serviceId: string) => apiRequest<Paginated<ServiceReview>>(`/api/v1/services/${serviceId}/reviews/`, { query: { page_size: 50 } }),
 };
