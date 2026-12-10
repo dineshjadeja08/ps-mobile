@@ -4,14 +4,13 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ApplianceArt } from '@/components/category-art';
-import { FamilyCard } from '@/components/family-card';
+import { ServiceRow } from '@/components/service-row';
 import { Screen } from '@/components/ui/screen';
 import { MessageState } from '@/components/ui/states';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
-import { groupFamilies } from '@/lib/families';
-import { GROUP_LABELS, groupsIn, type ApplianceKey } from '@/lib/catalogue';
+import { categoryTiles, GROUP_LABELS, type ApplianceKey } from '@/lib/catalogue';
 import { tr } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
@@ -25,16 +24,17 @@ const SECTIONS: { title: string; keys: ApplianceKey[] }[] = [
 export default function CategoriesScreen() {
   const [search, setSearch] = useState('');
   // Same query as Home, so the list comes from cache instantly.
-  const services = useQuery({ queryKey: ['services', ''], queryFn: () => api.catalogue.services({ page_size: 100 }) });
-  const all = useMemo(() => services.data?.results ?? [], [services.data]);
-  const present = useMemo(() => new Set(groupsIn(all)), [all]);
+  const services = useQuery({ queryKey: ['catalogue'], queryFn: api.catalogue.all });
+  const all = useMemo(() => services.data?.services ?? [], [services.data]);
+  const categoryNames = useMemo(() => new Map(services.data?.categories.map((item) => [item.slug, item.name])), [services.data]);
+  const present = useMemo(() => new Set(categoryTiles(services.data?.categories ?? [])), [services.data]);
   const term = search.trim().toLowerCase();
-  const matches = useMemo(() => (term ? groupFamilies(all.filter((item) => `${item.name} ${item.short_description} ${item.category.name}`.toLowerCase().includes(term))) : []), [all, term]);
+  const matches = useMemo(() => (term ? all.filter((item) => `${item.name} ${item.summary} ${categoryNames.get(item.category) ?? ''}`.toLowerCase().includes(term)) : []), [all, categoryNames, term]);
   const open = (group: ApplianceKey) => router.push({ pathname: '/category/[group]', params: { group } });
   return <Screen title={tr('Services')} refreshing={services.isRefetching} onRefresh={() => void services.refetch()}>
     <View style={styles.search}><Ionicons name="search-outline" size={20} color={colors.body} /><TextInput value={search} onChangeText={setSearch} placeholder={tr('Search for ‘{term}’', { term: tr('AC service') })} placeholderTextColor={colors.body} style={styles.searchInput} />{search ? <Pressable accessibilityLabel={tr('Clear search')} onPress={() => setSearch('')}><Ionicons name="close-circle" size={20} color={colors.muted} /></Pressable> : null}</View>
     {services.isError ? <MessageState title={tr('Couldn’t load services')} message={services.error.message} actionLabel={tr('Retry')} onAction={() => void services.refetch()} />
-      : term ? (matches.length ? <View>{matches.map((family) => <FamilyCard key={family.key} family={family} />)}</View> : <EmptyState icon="search" appliances={['refrigerator', 'water-purifier']} title={tr('No matches for “{term}”', { term: search.trim() })} message={tr('Try a shorter word, or browse all services.')} />)
+      : term ? (matches.length ? <View>{matches.map((service) => <ServiceRow key={service.id} service={service} />)}</View> : <EmptyState icon="search" appliances={['refrigerator', 'water-purifier']} title={tr('No matches for “{term}”', { term: search.trim() })} message={tr('Try a shorter word, or browse all services.')} />)
       : SECTIONS.map(({ title, keys }) => {
         const shown = services.isLoading ? keys : keys.filter((key) => present.has(key));
         if (!shown.length) return null;

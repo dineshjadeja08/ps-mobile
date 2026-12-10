@@ -1,6 +1,5 @@
-import { applianceFor, isVisibleInApp, offeredRank, serviceKey } from '@/lib/catalogue';
 import { sessionStorage } from '@/lib/session';
-import type { Address, AddressInput, AddressSuggestion, ApiErrorBody, AuthResponse, Booking, Cart, FAQ, HomeBanner, NormalizedLocation, OtpSendResponse, Paginated, PaymentOrder, ProfileUpdate, PublicServiceArea, Service, ServiceAreaCheck, ServiceCategory, ServiceReview, StartOtp, TimeSlot, User } from '@/types/api';
+import type { Address, AddressInput, AddressSuggestion, ApiErrorBody, AuthResponse, Booking, Cart, Catalogue, FAQ, HomeBanner, NormalizedLocation, OtpSendResponse, Paginated, PaymentOrder, ProfileUpdate, PublicServiceArea, Service, ServiceAreaCheck, ServiceReview, StartOtp, TimeSlot, User } from '@/types/api';
 
 // Release builds must never fall back to the emulator address (Android blocks plain http).
 const PRODUCTION_API_URL = 'https://ps-core-5pswvofjdq-as.a.run.app';
@@ -35,28 +34,19 @@ export const api = {
     me: () => apiRequest<User>('/api/v1/auth/me/', { auth: true }), updateMe: (body: ProfileUpdate) => apiRequest<User>('/api/v1/auth/me/', { method: 'PATCH', auth: true, body: JSON.stringify(body) }), logout: (refresh: string) => apiRequest<void>('/api/v1/auth/logout/', { method: 'POST', auth: true, body: JSON.stringify({ refresh }) }),
   },
   catalogue: {
-    // Only categories that contain at least one offered service.
-    categories: async () => {
-      const [categories, services] = await Promise.all([apiRequest<ServiceCategory[]>('/api/v1/service-categories/'), apiRequest<Paginated<Service>>('/api/v1/services/', { query: { page_size: 200 } })]);
-      const used = new Set(services.results.filter(isVisibleInApp).map((service) => service.category.slug));
-      return categories.filter((category) => used.has(category.slug) || applianceFor(category));
-    },
-    // Only offered services, in the app's display order.
-    services: async (query?: Record<string, string | number | boolean | undefined>) => {
-      const page = await apiRequest<Paginated<Service>>('/api/v1/services/', { query });
-      const results = page.results.filter(isVisibleInApp).sort((a, b) => offeredRank(serviceKey(a)) - offeredRank(serviceKey(b)));
-      return { ...page, count: results.length, results };
-    },
-    service: (slug: string) => apiRequest<Service>(`/api/v1/services/${encodeURIComponent(slug)}/`) },
+    /** Every category, and every service with its packages, already sorted by the server. */
+    all: () => apiRequest<Catalogue>('/api/v1/catalogue/'),
+    service: (slug: string) => apiRequest<Service>(`/api/v1/catalogue/services/${encodeURIComponent(slug)}/`),
+  },
   serviceArea: (postal_code: string) => apiRequest<ServiceAreaCheck>('/api/v1/service-areas/check/', { query: { postal_code } }),
   location: { reverse: (lat: number, lng: number) => apiRequest<NormalizedLocation>('/api/v1/location/reverse-geocode/', { query: { lat, lng } }), autocomplete: (input: string) => apiRequest<{ suggestions: AddressSuggestion[] }>('/api/v1/location/autocomplete/', { query: { input } }) },
   serviceAreas: () => apiRequest<PublicServiceArea[]>('/api/v1/service-areas/'),
   addresses: { list: () => apiRequest<Paginated<Address>>('/api/v1/addresses/', { auth: true }), create: (body: AddressInput) => apiRequest<Address>('/api/v1/addresses/', { method: 'POST', auth: true, body: JSON.stringify(body) }), update: (id: string, body: Partial<AddressInput>) => apiRequest<Address>(`/api/v1/addresses/${id}/`, { method: 'PATCH', auth: true, body: JSON.stringify(body) }), remove: (id: string) => apiRequest<void>(`/api/v1/addresses/${id}/`, { method: 'DELETE', auth: true }) },
   cart: {
     get: () => apiRequest<Cart>('/api/v1/cart/', { auth: true }),
-    add: (serviceId: string) => apiRequest<Cart>('/api/v1/cart/', { method: 'POST', auth: true, body: JSON.stringify({ service_ids: [serviceId] }) }),
-    quantity: (serviceId: string, quantity: number) => apiRequest<Cart>(`/api/v1/cart/items/${serviceId}/`, { method: 'PATCH', auth: true, body: JSON.stringify({ quantity }) }),
-    remove: (serviceId: string) => apiRequest<Cart>(`/api/v1/cart/items/${serviceId}/`, { method: 'DELETE', auth: true }),
+    add: (serviceId: string, packageId: string) => apiRequest<Cart>('/api/v1/cart/', { method: 'POST', auth: true, body: JSON.stringify({ items: [{ service_id: serviceId, package_id: packageId }] }) }),
+    quantity: (packageId: string, quantity: number) => apiRequest<Cart>(`/api/v1/cart/items/${packageId}/`, { method: 'PATCH', auth: true, body: JSON.stringify({ quantity }) }),
+    remove: (packageId: string) => apiRequest<Cart>(`/api/v1/cart/items/${packageId}/`, { method: 'DELETE', auth: true }),
   },
   slots: (service_id: string, postal_code: string, date: string) => apiRequest<TimeSlot[]>('/api/v1/slots/', { query: { service_id, postal_code, date } }),
   bookings: {

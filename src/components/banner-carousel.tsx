@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Dimensions, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApplianceArt } from '@/components/category-art';
 import { api, money } from '@/lib/api';
-import { GROUP_LABELS, isApplianceKey, serviceKey, type ApplianceKey } from '@/lib/catalogue';
+import { GROUP_LABELS, isApplianceKey, rupees, servicesIn, type ApplianceKey } from '@/lib/catalogue';
 import { tr } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import type { HomeBanner, Service } from '@/types/api';
@@ -44,8 +44,8 @@ export function BannerCarousel({ slot, services, groups }: { slot: 'top' | 'midd
   // Built-in banners: each carousel shows the next three categories.
   const start = slot === 'top' ? 0 : slot === 'middle' ? 3 : 6;
   const builtIn: Slide[] = (groups.length ? [0, 1, 2].map((offset) => groups[(start + offset) % groups.length]) : []).filter((key, index, list) => list.indexOf(key) === index).map((key, index) => {
-    const cheapest = services.filter((item) => serviceKey(item) === key).sort((a, b) => Number(a.effective_price) - Number(b.effective_price))[0];
-    return { id: key, alt: tr(GROUP_LABELS[key]), title: tr(GROUP_LABELS[key]), text: cheapest ? tr('Starts at {price}', { price: money(cheapest.effective_price) }) : tr('Verified experts at your doorstep'), cta: tr('Book now'), art: key, color: COLORS[(index + start) % COLORS.length], onPress: () => router.push({ pathname: '/category/[group]', params: { group: key } }) };
+    const prices = servicesIn(services, key).map((item) => item.starting_price_paise);
+    return { id: key, alt: tr(GROUP_LABELS[key]), title: tr(GROUP_LABELS[key]), text: prices.length ? tr('Starts at {price}', { price: money(rupees(Math.min(...prices))) }) : tr('Verified experts at your doorstep'), cta: tr('Book now'), art: key, color: COLORS[(index + start) % COLORS.length], onPress: () => router.push({ pathname: '/category/[group]', params: { group: key } }) };
   });
   const slides = uploaded.length ? uploaded : banners.isLoading ? [] : builtIn;
 

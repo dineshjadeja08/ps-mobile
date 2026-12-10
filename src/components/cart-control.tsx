@@ -6,7 +6,8 @@ import { useToast } from '@/components/toast';
 import { tr } from '@/i18n';
 import { useAuth } from '@/stores/auth';
 import { colors, radius, typography } from '@/theme/tokens';
-import type { Cart, Service } from '@/types/api';
+import { findCartLine } from '@/lib/catalogue';
+import type { Cart, Service, ServicePackage } from '@/types/api';
 
 /** The signed-in customer's cart (shared cache key with the cart screen). */
 export function useCart() {
@@ -14,16 +15,16 @@ export function useCart() {
   return useQuery({ queryKey: ['cart'], queryFn: api.cart.get, enabled: Boolean(user) });
 }
 
-/** Add / change the quantity of one service in the cart. Signed-out customers are sent to sign in first. */
-export function useCartItem(service: Pick<Service, 'id' | 'slug'> & { name?: string }) {
+/** Add / change the quantity of one package of a service in the cart. Signed-out customers are sent to sign in first. */
+export function useCartItem(service: Service, option: ServicePackage) {
   const showToast = useToast((state) => state.show);
   const user = useAuth((state) => state.user);
   const client = useQueryClient();
   const cart = useCart();
   const sync = (data: Cart) => client.setQueryData(['cart'], data);
-  const add = useMutation({ mutationFn: () => api.cart.add(service.id), onSuccess: (data) => { sync(data); showToast(service.name ? tr('{name} added to cart', { name: service.name }) : tr('Added to cart')); } });
-  const change = useMutation({ mutationFn: (quantity: number) => (quantity < 1 ? api.cart.remove(service.id) : api.cart.quantity(service.id, quantity)), onSuccess: sync });
-  const item = cart.data?.items.find((entry) => entry.id === service.id);
+  const add = useMutation({ mutationFn: () => api.cart.add(service.id, option.id), onSuccess: (data) => { sync(data); showToast(tr('{name} added to cart', { name: service.name })); } });
+  const change = useMutation({ mutationFn: (quantity: number) => (quantity < 1 ? api.cart.remove(option.id) : api.cart.quantity(option.id, quantity)), onSuccess: sync });
+  const item = findCartLine(cart.data?.items, service, option);
   const signIn = () => router.push({ pathname: '/login', params: { returnTo: `/service/${service.slug}` } });
   return {
     quantity: item?.quantity ?? 0,
@@ -34,9 +35,9 @@ export function useCartItem(service: Pick<Service, 'id' | 'slug'> & { name?: str
   };
 }
 
-/** Outlined "Add" button that turns into a "− 1 +" stepper once the service is in the cart. */
-export function CartControl({ service, style }: { service: Pick<Service, 'id' | 'slug'> & { name?: string }; style?: StyleProp<ViewStyle> }) {
-  const { quantity, busy, add, setQuantity } = useCartItem(service);
+/** Outlined "Add" button that turns into a "− 1 +" stepper once the package is in the cart. */
+export function CartControl({ service, option, style }: { service: Service; option: ServicePackage; style?: StyleProp<ViewStyle> }) {
+  const { quantity, busy, add, setQuantity } = useCartItem(service, option);
   if (!quantity) return <Pressable accessibilityRole="button" accessibilityLabel={tr('Add')} disabled={busy} onPress={add} style={({ pressed }) => [styles.box, style, pressed && styles.pressed]}>{busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Text style={styles.add}>{tr('Add')}</Text>}</Pressable>;
   return <View style={[styles.box, styles.stepper, style]}>
     <Pressable accessibilityLabel={tr('Remove one')} disabled={busy} hitSlop={6} onPress={() => setQuantity(quantity - 1)} style={styles.step}><Text style={styles.stepText}>−</Text></Pressable>

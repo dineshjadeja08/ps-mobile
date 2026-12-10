@@ -1,51 +1,8 @@
-/**
- * The services Purple Squad offers in the app, in display order. Anything else the
- * backend returns (general cleaning, plumbing, electrician, pest control, …) is hidden.
- */
+import type { CartItem, Category, Service, ServicePackage } from '@/types/api';
+
+/** The app categories that have a bundled picture, in the order of the category tiles. */
 export const OFFERED = ['ac', 'washing-machine', 'refrigerator', 'water-tank', 'tv', 'geyser', 'water-purifier', 'cctv', 'microwave', 'dishwasher', 'sofa', 'mosquito-net', 'chimney'] as const;
 export type ApplianceKey = (typeof OFFERED)[number];
-
-// Checked in order; the first match wins (e.g. water tank before water purifier, dishwasher before washing machine).
-const KEYWORDS: [ApplianceKey, string[]][] = [
-  ['water-tank', ['tank']],
-  ['sofa', ['sofa', 'upholster']],
-  ['mosquito-net', ['mosquito']],
-  ['chimney', ['chimney']],
-  ['dishwasher', ['dishwasher']],
-  ['washing-machine', ['washing', 'washer', 'laundry']],
-  ['refrigerator', ['fridge', 'refrigerator']],
-  ['water-purifier', ['purifier', 'ro']],
-  ['geyser', ['geyser', 'heater']],
-  ['microwave', ['microwave', 'oven']],
-  ['cctv', ['cctv']],
-  ['tv', ['tv', 'television']],
-  ['ac', ['ac', 'air conditioner', 'air conditioning', 'aircon']],
-];
-
-/** Which offered service a name/slug refers to; null if it is not one we offer. */
-export function applianceFor(item: { slug: string; name: string }): ApplianceKey | null {
-  const text = ` ${`${item.slug} ${item.name}`.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
-  for (const [key, words] of KEYWORDS) {
-    // Short words (ac, tv, ro) must be whole words; longer ones may have endings (fridges, geysers).
-    if (words.some((word) => text.includes(word.length <= 3 ? ` ${word} ` : ` ${word}`))) return key;
-  }
-  return null;
-}
-
-type ServiceLike = { slug: string; name: string; category: { slug: string; name: string }; show_in_app?: boolean; app_category?: string | null };
-
-/**
- * The app category of a service: the admin's `app_category` when the backend sends one,
- * otherwise worked out from the service (or its category) name.
- */
-export const serviceKey = (service: ServiceLike): ApplianceKey | null =>
-  (isApplianceKey(service.app_category) ? service.app_category : null) ?? applianceFor(service) ?? applianceFor(service.category);
-
-/** Whether to show a service: the admin's `show_in_app` switch when present, else name matching. */
-export const isVisibleInApp = (service: ServiceLike) => service.show_in_app ?? serviceKey(service) !== null;
-
-/** Sort helper: offered services in the order above. */
-export const offeredRank = (key: ApplianceKey | null) => (key ? OFFERED.indexOf(key) : OFFERED.length);
 
 /** Display names for the appliance categories shown as icons in the app. */
 export const GROUP_LABELS: Record<ApplianceKey, string> = {
@@ -54,10 +11,36 @@ export const GROUP_LABELS: Record<ApplianceKey, string> = {
   geyser: 'Geyser', microwave: 'Microwave', dishwasher: 'Dishwasher', chimney: 'Chimney', cctv: 'CCTV',
 };
 
-/** The categories that currently have at least one service, in display order. */
-export function groupsIn(services: ServiceLike[]) {
-  const present = new Set(services.map(serviceKey).filter((key): key is ApplianceKey => key !== null));
-  return OFFERED.filter((key) => present.has(key));
-}
-
 export function isApplianceKey(value: unknown): value is ApplianceKey { return typeof value === 'string' && (OFFERED as readonly string[]).includes(value); }
+
+/** The picture key for a category slug; null when the app has no picture for it. */
+export const artKey = (slug?: string | null): ApplianceKey | null => (isApplianceKey(slug) ? slug : null);
+
+/** The category tiles to show, in the order the server sends them. */
+export const categoryTiles = (categories: Category[]) => categories.map((category) => category.slug).filter(isApplianceKey);
+
+/** The services of one category. Only the category slug decides, never words in a service's name. */
+export const servicesIn = (services: Service[], category: string) => services.filter((service) => service.category === category);
+
+export const hasSizes = (service: Service) => service.packages.length > 1;
+
+/** The package with this id, or the first one (the default choice). */
+export const packageOf = (service: Service, id?: string | null): ServicePackage => service.packages.find((item) => item.id === id) ?? service.packages[0];
+
+/** Whole paise → rupees. */
+export const rupees = (paise: number) => paise / 100;
+
+/** A cart line is one package of one service, so two sizes of a service are two lines. */
+export const cartLineKey = (line: Pick<CartItem, 'service_id' | 'package_id'>) => `${line.service_id}:${line.package_id}`;
+
+export const findCartLine = (items: CartItem[] | undefined, service: Pick<Service, 'id'>, option: Pick<ServicePackage, 'id'>) =>
+  items?.find((item) => cartLineKey(item) === cartLineKey({ service_id: service.id, package_id: option.id }));
+
+/** What a package costs, the advance paid now and the balance. For display only: the server works out the real amounts. */
+export function estimate(service: Service, option: ServicePackage, quantity = 1) {
+  const itemTotal = rupees(option.price_paise) * quantity;
+  const trainingFee = Number(service.training_fee) * (service.training_fee_per_unit ? quantity : 1);
+  const total = itemTotal + trainingFee;
+  const advance = service.advance_payment_type === 'PERCENTAGE' ? (total * Number(service.advance_payment_value)) / 100 : Math.min(Number(service.advance_amount), total);
+  return { itemTotal, trainingFee, total, advance, balance: Math.max(0, total - advance) };
+}

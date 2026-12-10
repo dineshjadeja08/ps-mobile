@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { RowSkeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
 import { ApplianceArt } from '@/components/category-art';
-import { applianceFor } from '@/lib/catalogue';
+import { artKey } from '@/lib/catalogue';
 import { useAuth } from '@/stores/auth';
 import { bookingStatusLabel, formatDate, formatSlot } from '@/lib/format';
 import { tr } from '@/i18n';
@@ -29,12 +29,13 @@ export default function BookingsScreen() {
 const CLOSED = ['COMPLETED', 'CLOSED', 'CANCELLED', 'REFUNDED', 'REFUND_PENDING', 'PAYMENT_FAILED'];
 function OrderCard({ booking }: { booking: Booking }) {
   const closed = CLOSED.includes(booking.booking_status);
-  const key = applianceFor(booking.service);
+  const key = artKey(booking.service.category);
   return <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/booking/[id]', params: { id: booking.id } })} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
     <ApplianceArt appliance={key} size={28} style={styles.art} />
     <View style={styles.copy}>
       <Text numberOfLines={1} style={[styles.status, closed ? styles.statusClosed : styles.statusOpen]}>{(progressLabel(booking) ?? bookingStatusLabel(booking.booking_status)).toUpperCase()}</Text>
       <Text numberOfLines={1} style={styles.service}>{booking.service.name}</Text>
+      {booking.package ? <Text numberOfLines={1} style={styles.metaText}>{booking.package.name}</Text> : null}
       <View style={styles.meta}><Ionicons name="person-outline" size={13} color={colors.body} /><Text numberOfLines={1} style={styles.metaText}>{booking.technician?.name || tr('Not yet assigned')}</Text></View>
       <View style={styles.meta}><Ionicons name="calendar-outline" size={13} color={colors.body} /><Text style={styles.metaText}>{formatDate(booking.service_date)} · {formatSlot(booking.time_slot.start_time, booking.time_slot.end_time)}</Text></View>
     </View>

@@ -7,6 +7,7 @@ import { Screen } from '@/components/ui/screen';
 import { LoadingState, MessageState } from '@/components/ui/states';
 import { EmptyState } from '@/components/ui/empty-state';
 import { api, money } from '@/lib/api';
+import { cartLineKey } from '@/lib/catalogue';
 import { useAuth } from '@/stores/auth';
 import { useBookingDraft } from '@/stores/booking';
 import { goToTab } from '@/lib/navigation';
@@ -19,7 +20,11 @@ export default function CartScreen() {
   const cart = useQuery({ queryKey: ['cart'], queryFn: api.cart.get, enabled: Boolean(user) });
   const sync = (data: Cart) => client.setQueryData(['cart'], data);
   const quantity = useMutation({ mutationFn: ({ id, value }: { id: string; value: number }) => (value < 1 ? api.cart.remove(id) : api.cart.quantity(id, value)), onSuccess: sync });
-  const choose = useMutation({ mutationFn: (item: CartItem) => api.catalogue.service(item.slug).then((service) => ({ service, quantity: item.quantity })), onSuccess: ({ service, quantity: count }) => { setService(service, count); router.push('/book/address'); } });
+  const choose = useMutation({ mutationFn: (item: CartItem) => api.catalogue.service(item.slug).then((service) => {
+    const option = service.packages.find((entry) => entry.id === item.package_id);
+    if (!option) throw new Error(tr('This size is no longer available. Remove it and choose another.'));
+    return { service, option, quantity: item.quantity };
+  }), onSuccess: ({ service, option, quantity: count }) => { setService(service, option, count); router.push('/book/address'); } });
   if (!user) return <Redirect href={{ pathname: '/login', params: { returnTo: '/cart' } }} />;
   const data = cart.data;
   const items = data?.items ?? [];
@@ -28,12 +33,12 @@ export default function CartScreen() {
   const total = Number(data?.total ?? 0);
   return <Screen refreshing={cart.isRefetching} onRefresh={() => void cart.refetch()} bottom={next ? <Button loading={choose.isPending} onPress={() => choose.mutate(next)}>{items.length > 1 ? tr('Select address for {name}', { name: next.name }) : tr('Select address')}</Button> : undefined}>
     {cart.isLoading ? <LoadingState label={tr('Loading your cart…')} /> : cart.isError ? <MessageState title={tr('Couldn’t load your cart')} message={cart.error.message} actionLabel={tr('Retry')} onAction={() => void cart.refetch()} /> : !items.length ? <EmptyState icon="cart" appliances={['ac', 'geyser']} title={tr('Your cart is empty')} message={tr('Add a service and book it when you are ready.')} actionLabel={tr('Browse services')} onAction={() => goToTab('/(tabs)/categories')} /> : <>
-      <View style={styles.items}>{items.map((item) => <View key={item.id} style={styles.item}>
-        <View style={styles.itemCopy}><Text style={styles.itemName}>{item.name}</Text>{!item.available ? <Text style={styles.unavailable}>{tr('Currently unavailable')}</Text> : null}</View>
+      <View style={styles.items}>{items.map((item) => <View key={cartLineKey(item)} style={styles.item}>
+        <View style={styles.itemCopy}><Text style={styles.itemName}>{item.name}</Text>{item.package_name ? <Text style={styles.packageName}>{item.package_name}</Text> : null}{!item.available ? <Text style={styles.unavailable}>{tr('Currently unavailable')}</Text> : null}</View>
         <View style={styles.stepper}>
-          <Pressable accessibilityLabel={tr('Remove one')} disabled={quantity.isPending} hitSlop={8} onPress={() => quantity.mutate({ id: item.id, value: item.quantity - 1 })}><Text style={styles.stepText}>−</Text></Pressable>
+          <Pressable accessibilityLabel={tr('Remove one')} disabled={quantity.isPending} hitSlop={8} onPress={() => quantity.mutate({ id: item.package_id, value: item.quantity - 1 })}><Text style={styles.stepText}>−</Text></Pressable>
           <Text style={styles.count}>{item.quantity}</Text>
-          <Pressable accessibilityLabel={tr('Add one')} disabled={item.quantity >= 20 || quantity.isPending} hitSlop={8} onPress={() => quantity.mutate({ id: item.id, value: item.quantity + 1 })}><Text style={styles.stepText}>+</Text></Pressable>
+          <Pressable accessibilityLabel={tr('Add one')} disabled={item.quantity >= 20 || quantity.isPending} hitSlop={8} onPress={() => quantity.mutate({ id: item.package_id, value: item.quantity + 1 })}><Text style={styles.stepText}>+</Text></Pressable>
         </View>
         <Text style={styles.itemPrice}>{money(Number(item.price) - Number(item.trainingFee))}</Text>
       </View>)}</View>
@@ -51,6 +56,7 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   itemCopy: { flex: 1, minWidth: 0 },
   itemName: { color: colors.heading, fontFamily: typography.regular, fontSize: 15, lineHeight: 21 },
+  packageName: { marginTop: 2, color: colors.body, fontFamily: typography.regular, fontSize: 13, lineHeight: 18 },
   unavailable: { marginTop: 2, color: colors.danger, fontFamily: typography.medium, fontSize: 12 },
   stepper: { minWidth: 76, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: 5, borderRadius: radius.small, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primarySoft },
   stepText: { color: colors.primary, fontFamily: typography.bold, fontSize: 17 },

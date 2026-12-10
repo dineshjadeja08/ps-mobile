@@ -5,24 +5,21 @@ export type Tokens = { access: string; refresh: string; token_type?: string };
 export type User = { id: UUID; phone_number: string; email?: string | null; first_name: string; last_name: string; role: 'CUSTOMER' | 'TECHNICIAN' | 'ADMIN' | 'SUPER_ADMIN'; is_verified: boolean; customer_profile?: { id: UUID; display_name: string; alternate_phone: string } | null };
 export type AuthResponse = { user: User; tokens: Tokens; created: boolean };
 export type OtpSendResponse = { message?: string; expires_in_seconds?: number; resend_after_seconds?: number };
-export type ServiceCategory = { id: UUID; name: string; slug: string; description: string; image_url?: string; display_order: number };
+export type Category = { id: string; slug: string; name: string; icon: string | null; banner: string | null; sort_order: number };
+/** One bookable size of a service. A service without sizes has a single package. */
+export type ServicePackage = { id: UUID; name: string; price_paise: number; regular_price_paise: number | null; duration_minutes: number; sort_order: number };
 export type Service = {
-  id: UUID; category: ServiceCategory; name: string; slug: string; short_description: string;
-  description?: string; whats_included: string; landing_group?: string; whats_excluded?: string; important_notes?: string;
-  base_price: string; selling_price: string | null; effective_price: string;
-  advance_payment_type: 'FIXED' | 'PERCENTAGE'; advance_payment_value: string; advance_amount: string;
-  training_fee: string; training_fee_per_unit: boolean; estimated_duration_minutes: number;
-  cover_image?: string | null; landing_thumbnail?: string | null; popup_cover_image?: string | null;
-  /** Admin switch: show this service in the mobile app. Older backends omit it. */
-  show_in_app?: boolean;
-  /** Admin-chosen app category (e.g. "ac", "washing-machine"). Older backends omit it. */
-  app_category?: string | null;
-  /** Optional parent name grouping services as options (e.g. "Overhead Water Tank Cleaning"). */
-  option_group?: string | null;
-  /** Optional option name shown on the option tile (e.g. "Up to 1000 Litres"). */
-  option_label?: string | null;
-  popup_content_image?: string | null; list_image?: string | null; is_featured: boolean; is_popular: boolean;
+  id: UUID; slug: string; name: string;
+  /** Slug of the category this service belongs to. */
+  category: string; category_id: UUID; summary: string; image: string | null;
+  /** Price of the cheapest package, in paise. */
+  starting_price_paise: number; packages: ServicePackage[]; whats_included: string;
+  advance_payment_type: 'FIXED' | 'PERCENTAGE'; advance_payment_value: string | null; advance_amount: string;
+  training_fee: string; training_fee_per_unit: boolean; is_featured: boolean; is_popular: boolean; sort_order: number;
+  /** Only in the details response. */
+  description?: string; whats_excluded?: string; important_notes?: string; cover_image?: string | null; content_image?: string | null;
 };
+export type Catalogue = { categories: Category[]; services: Service[] };
 export type Address = {
   id: UUID; label: string; recipient_name: string; phone: string; address_line_1: string; address_line_2: string;
   landmark: string; locality: string; city: string; state: string; postal_code: string; country: string;
@@ -37,7 +34,9 @@ export type TimeSlot = { id: UUID; service_area: UUID; date: string; start_time:
 export type BookingStatus = 'PENDING_PAYMENT' | 'PAYMENT_FAILED' | 'CONFIRMED' | 'TECHNICIAN_ASSIGNED' | 'TECHNICIAN_EN_ROUTE' | 'IN_PROGRESS' | 'COMPLETED' | 'CLOSED' | 'CANCELLED' | 'REFUND_PENDING' | 'REFUNDED';
 export type PaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'FAILED' | 'REFUNDED';
 export type Booking = {
-  id: UUID; booking_number: string; service: { id: UUID; name: string; slug: string }; address_snapshot: Record<string, string>;
+  id: UUID; booking_number: string; service: { id: UUID; name: string; slug: string; category?: string }; address_snapshot: Record<string, string>;
+  /** The booked size; null for services without sizes and for older bookings. */
+  package?: { id: UUID; name: string } | null;
   service_date: string; time_slot: { id: UUID; start_time: string; end_time: string }; problem_description: string;
   contact_phone: string; quantity: number; subtotal: string; discount_amount: string; training_fee: string; tax_amount: string;
   total_amount: string; advance_required: string; advance_paid: string; balance_due: string; balance_collected: string;
@@ -64,7 +63,7 @@ export type ServiceReview = { id: UUID; rating: number; comment: string; created
 export type HomeBanner = { id: UUID; title: string; description: string; desktop_image_url: string | null; mobile_image_url: string | null; image_alt_text: string; button_text: string; button_link: string; placement: string; display_order: number };
 export type FAQ = { id: UUID; question: string; answer: string; display_order: number; category: UUID | null; service: UUID | null };
 export type CartItem = {
-  id: UUID; slug: string; name: string; price: string; advance: string; available: boolean;
+  id: UUID; service_id: UUID; package_id: UUID; slug: string; name: string; package_name: string; price: string; advance: string; available: boolean;
   basePrice: string; trainingFee: string; quantity: number; bookingId: UUID | null;
 };
 export type Cart = { items: CartItem[]; count: number; total: string; advance_total: string; unavailable_service_ids?: UUID[] };

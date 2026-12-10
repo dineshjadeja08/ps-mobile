@@ -37,7 +37,7 @@ export default function BookingDetailScreen() {
   const askCancel = () => Alert.alert(tr('Cancel this booking?'), tr('Any refund will follow our cancellation policy.'), [{ text: tr('Keep booking'), style: 'cancel' }, { text: tr('Cancel booking'), style: 'destructive', onPress: () => cancel.mutate() }]);
   return <Screen refreshing={query.isRefetching} onRefresh={() => { void query.refetch(); void client.invalidateQueries({ queryKey: ['booking-otp', id] }); }}>
     <Stack.Screen options={{ title: booking.service.name }} />
-    <View style={styles.itemRow}><Text style={styles.itemName}>1.  {booking.service.name}{booking.quantity > 1 ? ` × ${booking.quantity}` : ''}</Text><Text style={styles.itemPrice}>{money(booking.total_amount)}</Text></View>
+    <View style={styles.itemRow}><View style={styles.itemCopy}><Text style={styles.itemName}>1.  {booking.service.name}{booking.quantity > 1 ? ` × ${booking.quantity}` : ''}</Text>{booking.package ? <Text style={styles.itemPackage}>{booking.package.name}</Text> : null}</View><Text style={styles.itemPrice}>{money(booking.total_amount)}</Text></View>
     <View style={styles.statusRow}><Text style={[styles.statusPill, ENDED.includes(booking.booking_status) && styles.statusEnded]}>{(progressLabel(booking) ?? bookingStatusLabel(booking.booking_status)).toUpperCase()}</Text><Text style={styles.payment}>{tr('Payment: {status}', { status: paymentStatusLabel(booking.payment_status) })}</Text></View>
     {awaitingStartOtp(booking) ? <ServiceOtpCard bookingId={booking.id} active /> : booking.booking_status === 'IN_PROGRESS' ? <ServiceStartedNotice /> : null}
     {booking.technician && !ENDED.includes(booking.booking_status) ? <TechnicianCard technician={booking.technician} /> : booking.booking_status === 'TECHNICIAN_ASSIGNED' ? <View style={styles.note}><Text style={styles.noteText}>{tr('A verified technician has been assigned to your booking. Call us if you need to reach them.')}</Text></View> : null}
@@ -136,7 +136,9 @@ function TimelineList({ steps }: { steps: TimelineStep[] }) {
 function Detail({ text }: { text: string }) { return <Text style={styles.detail}>•  {text}</Text>; }
 const styles = StyleSheet.create({
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  itemName: { flex: 1, color: colors.heading, fontFamily: typography.medium, fontSize: 16 },
+  itemCopy: { flex: 1, gap: 2 },
+  itemPackage: { paddingLeft: 22, color: colors.body, fontFamily: typography.regular, fontSize: 14 },
+  itemName: { color: colors.heading, fontFamily: typography.medium, fontSize: 16 },
   itemPrice: { color: colors.heading, fontFamily: typography.bold, fontSize: 16 },
   statusRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   statusPill: { overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, color: colors.success, backgroundColor: colors.successSoft, fontFamily: typography.medium, fontSize: 11 },

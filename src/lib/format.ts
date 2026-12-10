@@ -41,3 +41,16 @@ export function hashText(text: string) {
   for (let index = 0; index < text.length; index += 1) hash = ((hash << 5) + hash + text.charCodeAt(index)) | 0;
   return (hash >>> 0).toString(36);
 }
+
+/** "Draining support\nScrubbing" or "Draining support, Scrubbing" → list items. */
+export function listItems(text?: string | null) {
+  if (!text) return [];
+  const lines = text.split(/\r?\n|•|;/).map((line) => line.replace(/^[-*\d.)\s]+/, '').trim()).filter(Boolean);
+  return lines.length > 1 ? lines : text.split(',').map((item) => item.trim()).filter(Boolean);
+}
+
+/** 90 → "1 hr 30 mins". */
+export function formatDuration(minutes: number) {
+  const hours = Math.floor(minutes / 60); const rest = minutes % 60;
+  return [hours ? `${hours} hr` : '', rest ? `${rest} mins` : ''].filter(Boolean).join(' ') || `${minutes} mins`;
+}

@@ -6,8 +6,7 @@ import { Button } from '@/components/ui/button';
 import { SheetPanel } from '@/components/ui/sheet';
 import { LoadingState, MessageState } from '@/components/ui/states';
 import { api } from '@/lib/api';
-import { dateLocale, formatSlot } from '@/lib/format';
-import { formatDuration } from '@/lib/families';
+import { dateLocale, formatDuration, formatSlot } from '@/lib/format';
 import type { TimeSlot } from '@/types/api';
 import { useBookingDraft } from '@/stores/booking';
 import { tr } from '@/i18n';
@@ -27,15 +26,15 @@ function groupByPeriod(slots: TimeSlot[]) {
 }
 const DAYS_AHEAD = 7;
 export default function SlotScreen() {
-  const service = useBookingDraft((state) => state.service); const address = useBookingDraft((state) => state.address); const chosen = useBookingDraft((state) => state.slot); const setSchedule = useBookingDraft((state) => state.setSchedule);
+  const service = useBookingDraft((state) => state.service); const option = useBookingDraft((state) => state.option); const address = useBookingDraft((state) => state.address); const chosen = useBookingDraft((state) => state.slot); const setSchedule = useBookingDraft((state) => state.setSchedule);
   const days = useMemo(() => { const today = startOfDay(); return Array.from({ length: DAYS_AHEAD }, (_, index) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + index)); }, []);
   const savedDate = useBookingDraft.getState().date;
   const [date, setDate] = useState(savedDate && days.some((day) => isoDate(day) === savedDate) ? savedDate : isoDate(days[0]));
   const slots = useQuery({ queryKey: ['slots', service?.id, address?.postal_code, date], queryFn: () => api.slots(service!.id, address!.postal_code, date), enabled: Boolean(service && address && date) });
-  if (!service || !address) return <Redirect href="/(tabs)/categories" />;
+  if (!service || !option || !address) return <Redirect href="/(tabs)/categories" />;
   const ready = Boolean(chosen && chosen.date === date);
   return <SheetPanel title={tr('When should your Purple Pro arrive?')} onClose={() => router.back()} footer={<Button disabled={!ready} onPress={() => router.replace('/book/review')}>{tr('Schedule and proceed')}</Button>}>
-    <Text style={styles.hint}>{tr('Service will take approx {time}', { time: formatDuration(service.estimated_duration_minutes) })}</Text>
+    <Text style={styles.hint}>{tr('Service will take approx {time}', { time: formatDuration(option.duration_minutes) })}</Text>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
       {days.map((day) => { const key = isoDate(day); const active = key === date; return <Pressable key={key} accessibilityRole="radio" accessibilityState={{ selected: active }} onPress={() => setDate(key)} style={[styles.day, active && styles.dayActive]}>
         <Text style={[styles.weekday, active && styles.activeText]}>{day.toLocaleDateString(dateLocale(), { weekday: 'short' }).toUpperCase()}</Text>

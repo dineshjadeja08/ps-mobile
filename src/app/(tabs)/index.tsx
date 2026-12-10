@@ -14,17 +14,15 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { HomeSkeleton, ServiceCardSkeleton } from '@/components/ui/skeleton';
 import { ApplianceArt } from '@/components/category-art';
 import { api, money } from '@/lib/api';
-import { GROUP_LABELS, groupsIn, serviceKey, type ApplianceKey } from '@/lib/catalogue';
+import { artKey, categoryTiles, GROUP_LABELS, hasSizes, rupees, servicesIn, type ApplianceKey } from '@/lib/catalogue';
 import { useT, tr } from '@/i18n';
 import { useAuth } from '@/stores/auth';
 import { useServiceLocation } from '@/stores/location';
 import { goToTab } from '@/lib/navigation';
-import { groupFamilies } from '@/lib/families';
 import type { Service } from '@/types/api';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 const POPULAR_SEARCHES = ['AC service', 'Washing machine', 'Fridge repair', 'Water tank cleaning', 'Sofa repair', 'Chimney'];
-const MOST_BOOKED_HINTS = ['ac', 'air', 'washing', 'fridge', 'refrigerator', 'purifier', 'geyser', 'tv'];
 
 const FILLER_WORDS = new Set(['service', 'services', 'repair', 'repairs', 'and', 'the', 'for', 'near', 'me']);
 /** Meaningful search words: "AC service" → ["ac"], "Fridge repair" → ["fridge"]. */
@@ -46,30 +44,29 @@ export default function HomeScreen() {
   const [search, setSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const postalCode = location?.pincode ?? '';
-  const categories = useQuery({ queryKey: ['categories'], queryFn: api.catalogue.categories });
   // Same query as the Services tab, so the full list is shared from cache.
-  const allServices = useQuery({ queryKey: ['services', ''], queryFn: () => api.catalogue.services({ page_size: 100 }) });
-  const popular = useQuery({ queryKey: ['services', 'trending'], queryFn: () => api.catalogue.services({ is_popular: true, page_size: 40 }) });
+  const allServices = useQuery({ queryKey: ['catalogue'], queryFn: api.catalogue.all });
   const area = useQuery({ queryKey: ['service-area', postalCode], queryFn: () => api.serviceArea(postalCode), enabled: postalCode.length === 6, retry: false });
   const cart = useQuery({ queryKey: ['cart'], queryFn: api.cart.get, enabled: Boolean(user) });
 
-  const services = useMemo(() => allServices.data?.results ?? [], [allServices.data]);
+  const services = useMemo(() => allServices.data?.services ?? [], [allServices.data]);
+  const groups = useMemo(() => categoryTiles(allServices.data?.categories ?? []), [allServices.data]);
+  const categoryNames = useMemo(() => new Map(allServices.data?.categories.map((item) => [item.slug, item.name])), [allServices.data]);
   const term = search.trim().toLowerCase();
   const suggestions = useMemo(() => {
     if (!term) return { services: [], groups: [] };
     const tokens = searchTokens(term);
     const rank = (name: string) => (name.toLowerCase().startsWith(term) ? 0 : matchesAll(name, tokens) ? 1 : 2);
-    const matchingServices = services.filter((item) => matchesAll(`${item.name} ${item.slug} ${item.category.name} ${item.short_description}`, tokens)).sort((a, b) => rank(a.name) - rank(b.name)).slice(0, 6);
-    const matchingGroups = groupsIn(services).filter((key) => matchesAll(`${GROUP_LABELS[key]} ${key}`, tokens)).slice(0, 3);
+    const matchingServices = services.filter((item) => matchesAll(`${item.name} ${item.slug} ${categoryNames.get(item.category) ?? ''} ${item.summary}`, tokens)).sort((a, b) => rank(a.name) - rank(b.name)).slice(0, 6);
+    const matchingGroups = groups.filter((key) => matchesAll(`${GROUP_LABELS[key]} ${key}`, tokens)).slice(0, 3);
     return { services: matchingServices, groups: matchingGroups };
-  }, [term, services]);
+  }, [term, services, groups, categoryNames]);
   const mostBooked = useMemo(() => {
-    const flagged = popular.data?.results.length ? popular.data.results : services.filter((item) => item.is_popular || item.is_featured);
-    if (flagged.length) return flagged.slice(0, 8);
-    return services.filter((item) => MOST_BOOKED_HINTS.some((hint) => `${item.slug} ${item.category.slug}`.includes(hint))).slice(0, 8);
-  }, [popular.data, services]);
+    const popular = services.filter((item) => item.is_popular);
+    const flagged = popular.length ? popular : services.filter((item) => item.is_featured);
+    return (flagged.length ? flagged : services).slice(0, 8);
+  }, [services]);
 
-  const groups = useMemo(() => groupsIn(services), [services]);
   const openService = (slug: string) => { setSearchFocused(false); router.push({ pathname: '/service/[slug]', params: { slug } }); };
   const openGroup = (group: ApplianceKey) => { setSearchFocused(false); router.push({ pathname: '/category/[group]', params: { group } }); };
   const showPanel = searchFocused || Boolean(term);
@@ -94,9 +91,9 @@ export default function HomeScreen() {
   useEffect(() => { const timer = setInterval(() => setHintIndex((index) => (index + 1) % POPULAR_SEARCHES.length), 2500); return () => clearInterval(timer); }, []);
   const [place, ...rest] = (location?.address || '').split(',');
   // Second "Most booked" row: the top service of each category not already shown above.
-  const moreFamilies = useMemo(() => { const shown = new Set(mostBooked.map((item) => item.id)); return groups.map((key) => groupFamilies(services.filter((item) => serviceKey(item) === key))[0]).filter((family) => family && !family.options.some((option) => shown.has(option.id))); }, [groups, services, mostBooked]);
+  const moreServices = useMemo(() => groups.map((key) => servicesIn(services, key)[0]).filter((service) => service && !mostBooked.includes(service)), [groups, services, mostBooked]);
 
-  return <Screen refreshing={categories.isRefetching || allServices.isRefetching} onRefresh={() => void Promise.all([categories.refetch(), allServices.refetch(), popular.refetch()])}>
+  return <Screen refreshing={allServices.isRefetching} onRefresh={() => void allServices.refetch()}>
     <View style={styles.topbar}>
       <Pressable accessibilityRole="button" accessibilityLabel={tr('Change location')} onPress={() => router.push('/location-search')} style={styles.locationBlock}>
         <View style={styles.locationLine}><Text numberOfLines={1} style={styles.locationTitle}>{location ? place.trim() : t('chooseLocation')}</Text><Ionicons name="chevron-down" size={18} color={colors.heading} /></View>
@@ -120,7 +117,7 @@ export default function HomeScreen() {
         {groups.length ? <><Text style={styles.panelTitle}>{tr('Browse categories')}</Text>{groups.slice(0, 5).map((key) => <SuggestionRow key={key} title={tr(GROUP_LABELS[key])} subtitle={tr('Category')} art={<ApplianceArt appliance={key} size={20} style={styles.rowArt} />} onPress={() => openGroup(key)} />)}</> : null}
       </> : allServices.isLoading ? <ServiceCardSkeleton count={1} /> : suggestions.services.length || suggestions.groups.length ? <>
         {suggestions.groups.map((key) => <SuggestionRow key={key} title={tr(GROUP_LABELS[key])} subtitle={tr('Category · see all services')} art={<ApplianceArt appliance={key} size={20} style={styles.rowArt} />} onPress={() => openGroup(key)} />)}
-        {suggestions.services.map((service) => <SuggestionRow key={service.id} title={service.name} subtitle={`${service.category.name} · ${t('startsAt')} ${money(service.effective_price)}`} art={<ApplianceArt appliance={serviceKey(service)} size={20} style={styles.rowArt} />} onPress={() => openService(service.slug)} />)}
+        {suggestions.services.map((service) => <SuggestionRow key={service.id} title={service.name} subtitle={`${categoryNames.get(service.category) ?? ''} · ${t('startsAt')} ${money(rupees(service.starting_price_paise))}`} art={<ApplianceArt appliance={artKey(service.category)} size={20} style={styles.rowArt} />} onPress={() => openService(service.slug)} />)}
       </> : <EmptyState icon="search" appliances={['refrigerator', 'water-purifier']} title={tr('No matches for “{term}”', { term: search.trim() })} message={tr('Try a shorter word, or browse all services.')} actionLabel={tr('See all services')} onAction={() => goToTab('/(tabs)/categories')} />}
     </View> : <>
       <BannerCarousel slot="top" services={services} groups={groups} />
@@ -143,10 +140,10 @@ export default function HomeScreen() {
 
       <BannerCarousel slot="lower" services={services} groups={groups} />
 
-      {moreFamilies.length ? <>
+      {moreServices.length ? <>
         <SectionTitle title={tr('Most booked services')} action={t('seeAll')} onPress={() => goToTab('/(tabs)/categories')} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards} style={styles.cardScroll}>
-          {moreFamilies.map((family) => <ProductCard key={family.key} service={family.cheapest} title={family.title} from={family.options.length > 1} onPress={() => openService(family.cheapest.slug)} />)}
+          {moreServices.map((service) => <ProductCard key={service.id} service={service} onPress={() => openService(service.slug)} />)}
         </ScrollView>
       </> : null}
 
@@ -163,12 +160,13 @@ export default function HomeScreen() {
 }
 
 /** Design's product card: picture tile, name, price and an outlined Add button. */
-function ProductCard({ service, title, from, onPress }: { service: Service; title?: string; from?: boolean; onPress: () => void }) {
+function ProductCard({ service, onPress }: { service: Service; onPress: () => void }) {
+  const from = hasSizes(service);
   return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
     <Image source={serviceImage(service)} contentFit={serviceImageFit(service)} transition={150} style={styles.cardImage} />
-    <Text numberOfLines={2} style={styles.cardTitle}>{title ?? service.name}</Text>
-    <Text style={styles.cardPrice}>{from ? `${tr('Starts at')} ` : ''}{money(service.effective_price)}</Text>
-    {from ? <ChooseButton onPress={onPress} style={styles.cardAdd} /> : <CartControl service={service} style={styles.cardAdd} />}
+    <Text numberOfLines={2} style={styles.cardTitle}>{service.name}</Text>
+    <Text style={styles.cardPrice}>{from ? `${tr('Starts at')} ` : ''}{money(rupees(service.starting_price_paise))}</Text>
+    {from ? <ChooseButton onPress={onPress} style={styles.cardAdd} /> : <CartControl service={service} option={service.packages[0]} style={styles.cardAdd} />}
   </Pressable>;
 }
 function SuggestionRow({ title, subtitle, art, onPress }: { title: string; subtitle: string; art: ReactNode; onPress: () => void }) {
