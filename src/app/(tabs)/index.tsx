@@ -1,25 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { BackHandler, Dimensions, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, ToastAndroid } from 'react-native';
+import { BackHandler, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View, ToastAndroid } from 'react-native';
 import { BannerCarousel } from '@/components/banner-carousel';
-import { CartControl, ChooseButton } from '@/components/cart-control';
 import { REFERRAL_AMOUNT, shareApp } from '@/lib/referral';
-import { serviceImage, serviceImageFit } from '@/components/service-card';
 import { Screen } from '@/components/ui/screen';
 import { MessageState } from '@/components/ui/states';
 import { EmptyState } from '@/components/ui/empty-state';
 import { HomeSkeleton, ServiceCardSkeleton } from '@/components/ui/skeleton';
 import { ApplianceArt } from '@/components/category-art';
 import { api, money } from '@/lib/api';
-import { artKey, categoryTiles, GROUP_LABELS, hasSizes, rupees, servicesIn, type ApplianceKey } from '@/lib/catalogue';
+import { artKey, categoryTiles, GROUP_LABELS, rupees, type ApplianceKey } from '@/lib/catalogue';
 import { useT, tr } from '@/i18n';
 import { useAuth } from '@/stores/auth';
 import { useServiceLocation } from '@/stores/location';
 import { goToTab } from '@/lib/navigation';
-import type { Service } from '@/types/api';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 const POPULAR_SEARCHES = ['AC service', 'Washing machine', 'Fridge repair', 'Water tank cleaning', 'Sofa repair', 'Chimney'];
@@ -61,11 +57,6 @@ export default function HomeScreen() {
     const matchingGroups = groups.filter((key) => matchesAll(`${GROUP_LABELS[key]} ${key}`, tokens)).slice(0, 3);
     return { services: matchingServices, groups: matchingGroups };
   }, [term, services, groups, categoryNames]);
-  const mostBooked = useMemo(() => {
-    const popular = services.filter((item) => item.is_popular);
-    const flagged = popular.length ? popular : services.filter((item) => item.is_featured);
-    return (flagged.length ? flagged : services).slice(0, 8);
-  }, [services]);
 
   const openService = (slug: string) => { setSearchFocused(false); router.push({ pathname: '/service/[slug]', params: { slug } }); };
   const openGroup = (group: ApplianceKey) => { setSearchFocused(false); router.push({ pathname: '/category/[group]', params: { group } }); };
@@ -90,8 +81,6 @@ export default function HomeScreen() {
   const [hintIndex, setHintIndex] = useState(0);
   useEffect(() => { const timer = setInterval(() => setHintIndex((index) => (index + 1) % POPULAR_SEARCHES.length), 2500); return () => clearInterval(timer); }, []);
   const [place, ...rest] = (location?.address || '').split(',');
-  // Second "Most booked" row: the top service of each category not already shown above.
-  const moreServices = useMemo(() => groups.map((key) => servicesIn(services, key)[0]).filter((service) => service && !mostBooked.includes(service)), [groups, services, mostBooked]);
 
   return <Screen refreshing={allServices.isRefetching} onRefresh={() => void allServices.refetch()}>
     <View style={styles.topbar}>
@@ -131,22 +120,6 @@ export default function HomeScreen() {
 
       <BannerCarousel slot="middle" services={services} groups={groups} />
 
-      {mostBooked.length ? <>
-        <SectionTitle title={tr('Most booked services')} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards} style={styles.cardScroll}>
-          {mostBooked.map((service) => <ProductCard key={service.id} service={service} onPress={() => openService(service.slug)} />)}
-        </ScrollView>
-      </> : null}
-
-      <BannerCarousel slot="lower" services={services} groups={groups} />
-
-      {moreServices.length ? <>
-        <SectionTitle title={tr('Most booked services')} action={t('seeAll')} onPress={() => goToTab('/(tabs)/categories')} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards} style={styles.cardScroll}>
-          {moreServices.map((service) => <ProductCard key={service.id} service={service} onPress={() => openService(service.slug)} />)}
-        </ScrollView>
-      </> : null}
-
       <Pressable accessibilityRole="button" onPress={() => router.push('/refer')} style={({ pressed }) => [styles.refer, pressed && styles.pressed]}>
         <View style={styles.referCopy}>
           <Text style={styles.referTitle}>{tr('Refer and earn {amount} cashback', { amount: REFERRAL_AMOUNT })}</Text>
@@ -159,24 +132,10 @@ export default function HomeScreen() {
   </Screen>;
 }
 
-/** Design's product card: picture tile, name, price and an outlined Add button. */
-function ProductCard({ service, onPress }: { service: Service; onPress: () => void }) {
-  const from = hasSizes(service);
-  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-    <Image source={serviceImage(service)} contentFit={serviceImageFit(service)} transition={150} style={styles.cardImage} />
-    <Text numberOfLines={2} style={styles.cardTitle}>{service.name}</Text>
-    <Text style={styles.cardPrice}>{from ? `${tr('Starts at')} ` : ''}{money(rupees(service.starting_price_paise))}</Text>
-    {from ? <ChooseButton onPress={onPress} style={styles.cardAdd} /> : <CartControl service={service} option={service.packages[0]} style={styles.cardAdd} />}
-  </Pressable>;
-}
 function SuggestionRow({ title, subtitle, art, onPress }: { title: string; subtitle: string; art: ReactNode; onPress: () => void }) {
   return <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>{art}<View style={styles.rowCopy}><Text numberOfLines={1} style={styles.rowTitle}>{title}</Text><Text numberOfLines={1} style={styles.rowSubtitle}>{subtitle}</Text></View><Ionicons name="chevron-forward" size={18} color={colors.muted} /></Pressable>;
 }
-function SectionTitle({ title, action, onPress }: { title: string; action?: string; onPress?: () => void }) {
-  return <View style={styles.sectionTitle}><Text style={styles.sectionText}>{title}</Text>{action ? <Pressable hitSlop={8} onPress={onPress}><Text style={styles.action}>{action}</Text></Pressable> : null}</View>;
-}
 
-const CARD_WIDTH = Math.min(Dimensions.get('window').width * 0.38, 160);
 const styles = StyleSheet.create({
   topbar: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   locationBlock: { flex: 1, minWidth: 0 },
@@ -205,16 +164,6 @@ const styles = StyleSheet.create({
   category: { width: '25%', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
   categoryArt: { width: '100%', aspectRatio: 1, borderRadius: radius.card, backgroundColor: colors.tile },
   categoryName: { minHeight: 30, color: colors.heading, fontFamily: typography.regular, fontSize: 12, lineHeight: 15, textAlign: 'center' },
-  sectionTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm },
-  sectionText: { flex: 1, color: colors.heading, fontFamily: typography.bold, fontSize: 22 },
-  action: { color: colors.primary, fontFamily: typography.medium, fontSize: 15 },
-  cardScroll: { marginHorizontal: -spacing.lg },
-  cards: { gap: spacing.lg, paddingHorizontal: spacing.lg },
-  card: { width: CARD_WIDTH, gap: 6 },
-  cardImage: { width: CARD_WIDTH, height: CARD_WIDTH * 0.82, borderRadius: radius.card, backgroundColor: colors.tileWarm },
-  cardTitle: { minHeight: 38, marginTop: 2, color: colors.heading, fontFamily: typography.regular, fontSize: 15, lineHeight: 19 },
-  cardPrice: { color: colors.heading, fontFamily: typography.medium, fontSize: 14 },
-  cardAdd: { alignSelf: 'flex-start', marginTop: 4 },
   refer: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.sm, padding: spacing.xl, borderRadius: radius.card, backgroundColor: colors.primarySoft },
   referCopy: { flex: 1, gap: 6 },
   referTitle: { color: colors.heading, fontFamily: typography.bold, fontSize: 20, lineHeight: 25 },

@@ -40,8 +40,6 @@ export function HomeSkeleton() {
   return <View accessibilityLabel={tr('Loading')} style={styles.home}>
     <Skeleton height={150} borderRadius={radius.card} />
     <View style={styles.grid}>{Array.from({ length: 8 }, (_, index) => <View key={index} style={styles.tile}><Skeleton height={72} borderRadius={radius.card} /><Skeleton width="70%" height={10} /></View>)}</View>
-    <Skeleton width={190} height={20} />
-    <View style={styles.cards}>{Array.from({ length: 2 }, (_, index) => <View key={index} style={styles.card}><Skeleton height={120} borderRadius={radius.card} /><Skeleton width="85%" height={13} /><Skeleton width="40%" height={12} /><Skeleton width={84} height={34} /></View>)}</View>
   </View>;
 }
 
@@ -58,6 +56,4 @@ const styles = StyleSheet.create({
   home: { gap: 18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.lg, marginHorizontal: -4 },
   tile: { width: '25%', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
-  cards: { flexDirection: 'row', gap: spacing.lg },
-  card: { width: 150, gap: spacing.sm },
 });

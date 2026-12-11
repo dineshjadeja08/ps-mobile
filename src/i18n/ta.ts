@@ -36,7 +36,7 @@ export const TA: Record<string, string> = {
 
   // Home
   'PURPLE SQUAD HOME CARE': 'PURPLE SQUAD வீட்டுப் பராமரிப்பு', 'Expert service,': 'நிபுணர் சேவை,', 'right at your doorstep.': 'உங்கள் வீட்டு வாசலில்.',
-  'Verified professionals · Clear pricing': 'சரிபார்க்கப்பட்ட நிபுணர்கள் · தெளிவான விலை', 'Our Services': 'எங்கள் சேவைகள்', 'Most booked services': 'அதிகம் பதிவு செய்யப்பட்ட சேவைகள்',
+  'Verified professionals · Clear pricing': 'சரிபார்க்கப்பட்ட நிபுணர்கள் · தெளிவான விலை', 'Our Services': 'எங்கள் சேவைகள்',
   'MOST BOOKED': 'அதிகம் பதிவானது', 'POPULAR': 'பிரபலம்', 'Book now': 'இப்போது பதிவு செய்', 'Trending Near You': 'உங்கள் அருகில் பிரபலமானவை',
   'Popular searches': 'பிரபல தேடல்கள்', 'Browse categories': 'வகைகளைப் பாருங்கள்', 'Category · see all services': 'வகை · எல்லா சேவைகளும்',
   'Browse all services': 'எல்லா சேவைகளையும் பாருங்கள்', 'Open cart': 'கார்ட்டைத் திற', 'Pincode {pincode}': 'பின்கோடு {pincode}',
@@ -181,7 +181,7 @@ export const TA: Record<string, string> = {
   'Couldn’t load your OTP. Pull down to refresh.': 'உங்கள் OTP ஐ ஏற்ற முடியவில்லை. புதுப்பிக்க கீழே இழுக்கவும்.',
   'You can also find this in your booking': 'இதை உங்கள் முன்பதிவிலும் காணலாம்',
   'Your technician': 'உங்கள் தொழில்நுட்ப வல்லுநர்',
-  '{count} jobs completed': '{count} பணிகள் முடிந்தன',
+ 
   'Call technician': 'வல்லுநரை அழை',
   'Add': 'சேர்', 'Selected': 'தேர்ந்தெடுக்கப்பட்டது', 'Show more': 'மேலும் காண்க', '{count} options': '{count} விருப்பங்கள்', 'Starts at': 'தொடக்க விலை', 'Process': 'செயல்முறை', 'Included': 'அடங்குவது',
   'House / flat no.': 'வீடு / பிளாட் எண்', 'e.g. 12B, 2nd floor': 'உ.தா. 12B, 2வது மாடி', 'Enter your house or flat number': 'உங்கள் வீடு அல்லது பிளாட் எண்ணை உள்ளிடவும்', 'Please check the address details.': 'முகவரி விவரங்களைச் சரிபார்க்கவும்.',

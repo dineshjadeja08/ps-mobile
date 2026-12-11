@@ -31,18 +31,16 @@ function openLink(link: string, services: Service[]) {
  * Side-scrolling banners. Uses the banners uploaded in the admin for this placement;
  * without any, shows Purple Squad category banners built from the live catalogue.
  */
-export function BannerCarousel({ slot, services, groups }: { slot: 'top' | 'middle' | 'lower'; services: Service[]; groups: ApplianceKey[] }) {
-  // Top: "Main banner" placement. Middle and lower: the "Promotional carousel" banners, split in two.
+export function BannerCarousel({ slot, services, groups }: { slot: 'top' | 'middle'; services: Service[]; groups: ApplianceKey[] }) {
+  // Top: "Main banner" placement. Middle: the "Promotional carousel" banners.
   const placement = slot === 'top' ? 'MAIN' : 'PROMOTIONAL_CAROUSEL';
   const banners = useQuery({ queryKey: ['banners', placement], queryFn: () => api.banners(placement), staleTime: 5 * 60_000, retry: false });
   const live = (Array.isArray(banners.data) ? banners.data : []).filter((item: HomeBanner) => item.mobile_image_url || item.desktop_image_url);
-  const half = Math.ceil(live.length / 2);
-  const mine = slot === 'top' ? live : slot === 'middle' ? live.slice(0, half) : live.slice(half);
-  const uploaded: Slide[] = mine.filter((item: HomeBanner) => item.mobile_image_url || item.desktop_image_url).map((item) => ({
+  const uploaded: Slide[] = live.map((item) => ({
     id: item.id, image: (item.mobile_image_url || item.desktop_image_url)!, alt: item.image_alt_text || item.title, onPress: () => openLink(item.button_link, services),
   }));
   // Built-in banners: each carousel shows the next three categories.
-  const start = slot === 'top' ? 0 : slot === 'middle' ? 3 : 6;
+  const start = slot === 'top' ? 0 : 3;
   const builtIn: Slide[] = (groups.length ? [0, 1, 2].map((offset) => groups[(start + offset) % groups.length]) : []).filter((key, index, list) => list.indexOf(key) === index).map((key, index) => {
     const prices = servicesIn(services, key).map((item) => item.starting_price_paise);
     return { id: key, alt: tr(GROUP_LABELS[key]), title: tr(GROUP_LABELS[key]), text: prices.length ? tr('Starts at {price}', { price: money(rupees(Math.min(...prices))) }) : tr('Verified experts at your doorstep'), cta: tr('Book now'), art: key, color: COLORS[(index + start) % COLORS.length], onPress: () => router.push({ pathname: '/category/[group]', params: { group: key } }) };

@@ -18,7 +18,6 @@ export function TechnicianCard({ technician }: { technician: BookingTechnician }
       <View style={styles.copy}>
         <Text numberOfLines={1} style={styles.name}>{technician.name}</Text>
         <Text style={styles.meta}>{hasRating ? `★ ${rating.toFixed(1)}` : ''}{hasRating && technician.is_verified ? '  ·  ' : ''}{technician.is_verified ? tr('Verified') : ''}</Text>
-        <Text style={styles.meta}>{tr('{count} jobs completed', { count: technician.completed_job_count })}</Text>
       </View>
       {phone ? <Pressable accessibilityLabel={tr('Call technician')} onPress={() => void Linking.openURL(`tel:${phone}`)} style={[styles.round, styles.roundPrimary]}><Ionicons name="call" size={18} color={colors.white} /></Pressable> : null}
       <Pressable accessibilityLabel={tr('Call support')} onPress={() => void Linking.openURL(BUSINESS.phoneUri)} style={styles.round}><Ionicons name="headset-outline" size={18} color={colors.heading} /></Pressable>

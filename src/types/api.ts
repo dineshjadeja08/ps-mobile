@@ -52,7 +52,7 @@ export type Booking = {
   technician: BookingTechnician | null;
 };
 /** What the customer may see about the assigned technician. Empty strings when not provided. */
-export type BookingTechnician = { name: string; phone: string; photo_url: string; average_rating: string | number | null; completed_job_count: number; is_verified: boolean };
+export type BookingTechnician = { name: string; phone: string; photo_url: string; average_rating: string | number | null; is_verified: boolean };
 /** The 4-digit code the customer gives the technician on arrival to start the job. */
 export type StartOtp = { otp: string; verified: boolean; verified_at: string | null };
 export type PaymentOrder = { payment_id: UUID; booking_id: UUID; provider_order_id: string; amount: string; amount_paise: number; currency: string; key_id: string };
