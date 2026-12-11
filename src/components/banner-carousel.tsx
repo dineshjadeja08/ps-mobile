@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Dimensions, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Dimensions, Linking, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { ApplianceArt } from '@/components/category-art';
 import { api, money } from '@/lib/api';
 import { GROUP_LABELS, isApplianceKey, rupees, servicesIn, type ApplianceKey } from '@/lib/catalogue';
@@ -49,7 +49,7 @@ export function BannerCarousel({ slot, services, groups }: { slot: 'top' | 'midd
   });
   const slides = uploaded.length ? uploaded : banners.isLoading ? [] : builtIn;
 
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const [active, setActive] = useState(0);
   // Move to the next banner every 4 seconds.
   useEffect(() => {

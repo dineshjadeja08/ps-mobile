@@ -85,7 +85,7 @@ export default function AddressScreen() {
         }}>{tr('Save address')}</Button>
       </> : <>
         {(['address_line_1','address_line_2','landmark','locality','city','state','postal_code','label','recipient_name','phone'] as const).map((name) => <Controller key={name} control={control} name={name} render={({ field, fieldState }) => <Field label={tr(labels[name])} value={String(field.value)} onChangeText={field.onChange} keyboardType={name === 'postal_code' || name === 'phone' ? 'phone-pad' : 'default'} error={fieldState.error?.message && tr(fieldState.error.message)} />} />)}
-        {create.error ? <Text style={styles.error}>{create.error.message}</Text> : null}<Button variant="secondary" loading={create.isPending} onPress={handleSubmit((values) => create.mutate(values))}>{tr('Save address')}</Button>
+        {create.error ? <Text style={styles.error}>{create.error.message}</Text> : null}<Button variant="secondary" loading={create.isPending} onPress={() => void handleSubmit((values) => create.mutate(values))()}>{tr('Save address')}</Button>
       </>}
       {addresses.length ? <Text onPress={() => { setMode('choose'); setDetectMessage(''); setShowAdd(false); }} style={styles.manual}>{tr('Cancel')}</Text> : null}
     </View> : null}

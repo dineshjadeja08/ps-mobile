@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { APPLIANCE_PHOTOS } from '@/components/category-art';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ import { colors, radius, spacing, typography } from '@/theme/tokens';
 /** Three short slides (swipe or Next, Skip at the top), ending with Register / Log in. */
 export default function OnboardingScreen() {
   const { width } = useWindowDimensions();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const [page, setPage] = useState(0);
   const slides: { art: ReactNode; title: string; text: string }[] = [
     { art: <AppliancesArt />, title: tr('Every appliance,\none trusted team'), text: tr('AC, washing machine, fridge, TV, water tank and more — repaired and serviced at home.') },

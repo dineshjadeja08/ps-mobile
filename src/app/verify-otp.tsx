@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
@@ -14,7 +14,7 @@ import { tr } from '@/i18n';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 export default function VerifyOtpScreen() {
-  const params = useLocalSearchParams<{ phone: string; name?: string; returnTo?: string }>(); const acceptLogin = useAuth((state) => state.acceptLogin); const updateProfile = useAuth((state) => state.updateProfile); const [otp, setOtp] = useState(''); const [seconds, setSeconds] = useState(116); const input = useRef<TextInput>(null); const navigation = useNavigation(); const keyboard = useKeyboardHeight();
+  const params = useLocalSearchParams<{ phone: string; name?: string; returnTo?: string }>(); const acceptLogin = useAuth((state) => state.acceptLogin); const updateProfile = useAuth((state) => state.updateProfile); const [otp, setOtp] = useState(''); const [seconds, setSeconds] = useState(116); const input = useRef<TextInputInstance>(null); const navigation = useNavigation(); const keyboard = useKeyboardHeight();
   useEffect(() => { const timer = setInterval(() => setSeconds((value) => Math.max(0, value - 1)), 1000); return () => clearInterval(timer); }, []);
   const verify = useMutation({ mutationFn: async (code: string) => api.auth.firebase(await confirmFirebaseOtp(code)), onSuccess: async (response) => { clearFirebaseOtpState(); await acceptLogin(response); if (params.name) await updateProfile({ display_name: params.name, first_name: params.name.split(' ')[0] }); finishAuth(navigation.getState()?.routes ?? [], params.returnTo); } });
   const resend = useMutation({ mutationFn: () => requestFirebaseOtp(`+91${params.phone}`), onSuccess: () => setSeconds(116) });
